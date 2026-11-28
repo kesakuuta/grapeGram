@@ -508,15 +508,8 @@ fn run() -> Result<(), String> {
     )?;
     write_file(&menu_path, &menu)?;
 
-    let theme_path = proj.join("src/main/java/org/telegram/ui/ThemeActivity.java");
-    let mut theme = read_file(&theme_path)?;
-    theme = patch_once(
-        &theme,
-        "            appIconHeaderRow = rowCount++;\n            appIconSelectorRow = rowCount++;\n            appIconShadowRow = rowCount++;\n",
-        "            appIconHeaderRow = -1;\n            appIconSelectorRow = -1;\n            appIconShadowRow = -1;\n",
-        "remove duplicate icon picker",
-    )?;
-    write_file(&theme_path, &theme)?;
+    // Keep Telegram Settings > Chat Settings > App Icon selector enabled.
+    // ThemeActivity already hosts AppIconEntryCell and opens AppIconsActivity.
 
     let other_path = proj.join("src/main/java/app/exteraless/settings/OpenExteraOtherActivity.java");
     let mut other = read_file(&other_path)?;
@@ -1149,43 +1142,7 @@ fn run() -> Result<(), String> {
         "req.api_hash = tw.nekomimi.nekogram.NekoXConfig.currentAppHash();", "firebase api hash")?;
     write_file(&firebase_path, &firebase)?;
 
-    // Put the launcher icon picker in Telegram's native Settings > Chat Settings screen.
-    let neko_chats_path = proj.join("src/main/java/tw/nekomimi/nekogram/settings/NekoChatSettingsActivity.java");
-    let mut neko_chats = read_file(&neko_chats_path)?;
-    neko_chats = patch_once(
-        &neko_chats,
-        "import tw.nekomimi.nekogram.NekoConfig;\n",
-        "import tw.nekomimi.nekogram.NekoConfig;\nimport app.exteraless.appicons.AppIcons;\n",
-        "native chat settings app icon import",
-    )?;
-    neko_chats = patch_once(
-        &neko_chats,
-        "    private final AbstractConfigCell emojiSetsRow = cellGroup.appendCell(new ConfigCellCustom(\"EmojiSets\", ConfigCellCustom.CUSTOM_ITEM_EmojiSet, true));\n",
-        "    private final AbstractConfigCell emojiSetsRow = cellGroup.appendCell(new ConfigCellCustom(\"EmojiSets\", ConfigCellCustom.CUSTOM_ITEM_EmojiSet, true));\n    private final AbstractConfigCell appIconRow = cellGroup.appendCell(new ConfigCellCustom(\"GrapeAppIcon\", CellGroup.ITEM_TYPE_TEXT_SETTINGS_CELL, true));\n",
-        "native chat settings app icon row",
-    )?;
-    neko_chats = patch_once(
-        &neko_chats,
-        "        } else if (position == cellGroup.rows.indexOf(emojiSetsRow)) {\n            presentFragment(new NekoEmojiSettingsActivity());",
-        "        } else if (position == cellGroup.rows.indexOf(appIconRow)) {\n            presentFragment(new app.exteraless.appicons.AppIconsActivity());\n        } else if (position == cellGroup.rows.indexOf(emojiSetsRow)) {\n            presentFragment(new NekoEmojiSettingsActivity());",
-        "native chat settings app icon click",
-    )?;
-    neko_chats = patch_once(
-        &neko_chats,
-        "                } else if (position == cellGroup.rows.indexOf(doubleTapActionOutRow)) {\n                    textCell.setTextAndValue(getString(R.string.DoubleTapOutgoing), DoubleTap.doubleTapActionMap.get(NaConfig.INSTANCE.getDoubleTapActionOut().Int()), true);",
-        "                } else if (position == cellGroup.rows.indexOf(doubleTapActionOutRow)) {\n                    textCell.setTextAndValue(getString(R.string.DoubleTapOutgoing), DoubleTap.doubleTapActionMap.get(NaConfig.INSTANCE.getDoubleTapActionOut().Int()), true);\n                } else if (position == cellGroup.rows.indexOf(appIconRow)) {\n                    textCell.setTextAndValue(getString(R.string.AppIcon), AppIcons.title(AppIcons.current()), true);",
-        "native chat settings app icon bind",
-    )?;
-    if !neko_chats.contains("public void onResume() {\n        super.onResume();\n        if (listAdapter != null) {\n            listAdapter.notifyItemChanged(cellGroup.rows.indexOf(appIconRow));\n        }\n    }") {
-        let marker = "    @Override\n    public void onFragmentDestroy() {";
-        neko_chats = patch_once(
-            &neko_chats,
-            marker,
-            &format!("    @Override\n    public void onResume() {{\n        super.onResume();\n        if (listAdapter != null) {{\n            listAdapter.notifyItemChanged(cellGroup.rows.indexOf(appIconRow));\n        }}\n    }}\n\n{}", marker),
-            "native chat settings app icon refresh",
-        )?;
-    }
-    write_file(&neko_chats_path, &neko_chats)?;
+    // Telegram Settings > Chat Settings is ThemeActivity; do not add a duplicate row to Neko settings.
 
     let plugins_path = proj.join("src/main/java/app/exteraless/plugins/ui/PluginsActivity.java");
     let mut plugins = read_file(&plugins_path)?;
@@ -1245,8 +1202,8 @@ fn run() -> Result<(), String> {
     badge_controller = patch_once(
         &badge_controller,
         "        factory.createEmojiBulletin(AnimatedEmojiDrawable.findDocument(account, badge.getDocumentId()), text)\n                .wrapContent()\n                .show();",
-        "        android.graphics.drawable.Drawable grapeIcon = ApplicationLoader.applicationContext.getDrawable(R.drawable.grape_icon_original);\n        factory.createSimpleBulletin(grapeIcon, text).show();",
-        "use grape icon in badge bulletin",
+        "        android.graphics.drawable.Drawable grapeBadge = ApplicationLoader.applicationContext.getDrawable(R.drawable.grape_badge);\n        if (grapeBadge != null) {\n            grapeBadge = grapeBadge.mutate();\n            grapeBadge.setTint(Theme.getColor(Theme.key_profile_verifiedBackground, resourcesProvider));\n        }\n        factory.createSimpleBulletin(grapeBadge, text).show();",
+        "use same grape badge drawable in badge bulletin",
     )?;
     write_file(&badge_controller_path, &badge_controller)?;
 
@@ -1404,12 +1361,15 @@ public final class NekoLocationSource {
     expect_count(app_tag, "android:roundIcon=\"@drawable/grape_icon_original\"", 1, "verify roundIcon")?;
     let settings = read_file(&settings_path)?;
     expect_count(&settings, "case 7001:", 1, "verify settings case")?;
+    let theme_activity = read_file(&proj.join("src/main/java/org/telegram/ui/ThemeActivity.java"))?;
+    expect_count(&theme_activity, "appIconSelectorRow = rowCount++", 1, "verify Telegram Chat Settings app icon row is enabled")?;
+    expect_count(&theme_activity, "new AppIconEntryCell(mContext, ThemeActivity.this)", 1, "verify native app icon selector cell")?;
     let neko_chats = read_file(&proj.join("src/main/java/tw/nekomimi/nekogram/settings/NekoChatSettingsActivity.java"))?;
-    expect_count(&neko_chats, "appIconRow = cellGroup.appendCell", 1, "verify native chat settings icon row")?;
-    expect_count(&neko_chats, "position == cellGroup.rows.indexOf(appIconRow)", 2, "verify native chat settings icon click and binding")?;
-    expect_count(&neko_chats, "getString(R.string.AppIcon)", 1, "verify native chat settings icon label")?;
-    let extera_chats = read_file(&proj.join("src/main/java/app/exteraless/settings/OpenExteraChatsActivity.java"))?;
-    expect_count(&extera_chats, "appIconRow", 0, "verify no duplicate icon picker in client settings")?;
+    expect_count(&neko_chats, "appIconRow", 0, "verify no duplicate icon picker in Neko settings")?;
+    let extera_appearance = read_file(&proj.join("src/main/java/app/exteraless/settings/OpenExteraAppearanceActivity.java"))?;
+    expect_count(&extera_appearance, "AppIconsActivity", 0, "verify no app icon picker in grapeGram appearance page")?;
+    let grape_settings = read_file(&client_dir.join("overlay/java/app/grapegram/GrapeSettingsActivity.java"))?;
+    expect_count(&grape_settings, "UItem.asHeader(\"Внешний вид\")", 1, "verify grapeGram appearance category remains visible")?;
     let profile = read_file(&proj.join("src/main/java/org/telegram/ui/ProfileActivity.java"))?;
     expect_count(&profile, "R.drawable.grape_badge", 1, "verify profile grape badge drawable")?;
     let user_cell = read_file(&proj.join("src/main/java/org/telegram/ui/Cells/UserCell.java"))?;
@@ -1418,6 +1378,10 @@ public final class NekoLocationSource {
     expect_count(&chat_header, "R.drawable.grape_badge", 1, "verify chat header grape badge drawable")?;
     let notifications = read_file(&proj.join("src/main/java/org/telegram/messenger/NotificationsService.java"))?;
     expect_count(&notifications, "setSmallIcon(R.drawable.grape_notification)", 1, "verify grape notification icon")?;
+    expect_count(&notifications, "R.drawable.exteraless_notification", 0, "verify no exteraless notification icon remains in service")?;
+    let session_cell = read_file(&proj.join("src/main/java/org/telegram/ui/Cells/SessionCell.java"))?;
+    expect_count(&session_cell, "iconId = R.drawable.grape_notification;", 1, "verify grape icon for this client session")?;
+    expect_count(&session_cell, "iconId = R.drawable.exteraless_notification;", 0, "verify no exteraless session icon remains")?;
     let launcher = read_file(&launcher_path)?;
     expect_count(&launcher, "GRAPE_ORIGINAL", 3, "verify launcher enum")?;
     let props = read_file(&props_path)?;
