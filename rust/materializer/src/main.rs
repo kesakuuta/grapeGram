@@ -626,7 +626,7 @@ fn run() -> Result<(), String> {
         "profile local grape badge drawable",
     )?;
     profile = profile.replace(
-        "        if (fragmentViewAttached) {\n                badgeDrawable.attach();\n            }\n",
+        "            if (fragmentViewAttached) {\n                badgeDrawable.attach();\n            }\n",
         "",
     );
     profile = profile.replace("        badgeDrawable.set(badge.getDocumentId(), animated);\n        badgeDrawable.setParticles(true, animated);\n", "");
@@ -1184,6 +1184,12 @@ fn run() -> Result<(), String> {
 
     let badge_controller_path = proj.join("src/main/java/com/exteragram/messenger/badges/BadgesController.java");
     let mut badge_controller = read_file(&badge_controller_path)?;
+    badge_controller = patch_once(
+        &badge_controller,
+        "import org.telegram.messenger.UserConfig;",
+        "import org.telegram.messenger.UserConfig;\nimport org.telegram.messenger.R;",
+        "badge controller grape resource import",
+    )?;
     badge_controller = patch_once(
         &badge_controller,
         "        factory.createEmojiBulletin(AnimatedEmojiDrawable.findDocument(account, badge.getDocumentId()), text)\n                .wrapContent()\n                .show();",
