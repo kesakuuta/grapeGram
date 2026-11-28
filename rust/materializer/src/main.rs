@@ -1199,6 +1199,16 @@ fn run() -> Result<(), String> {
     )?;
     write_file(&badge_controller_path, &badge_controller)?;
 
+    let typeface_path = proj.join("src/main/java/tw/nekomimi/nekogram/helpers/TypefaceHelper.java");
+    let mut typeface = read_file(&typeface_path)?;
+    typeface = patch_once(
+        &typeface,
+        "        String title = (String) NaConfig.INSTANCE.getCustomTitle().defaultValue;",
+        "        String title = com.exteragram.messenger.utils.text.LocaleUtils.getAppName();",
+        "use grapeGram as default action bar title while preserving custom title mode",
+    )?;
+    write_file(&typeface_path, &typeface)?;
+
     let locale_utils_path = proj.join("src/main/java/com/exteragram/messenger/utils/text/LocaleUtils.java");
     let mut locale_utils = read_file(&locale_utils_path)?;
     locale_utils = patch_once(
