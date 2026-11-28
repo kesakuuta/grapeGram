@@ -1407,7 +1407,7 @@ public final class NekoLocationSource {
     let neko_chats = read_file(&proj.join("src/main/java/tw/nekomimi/nekogram/settings/NekoChatSettingsActivity.java"))?;
     expect_count(&neko_chats, "appIconRow = cellGroup.appendCell", 1, "verify native chat settings icon row")?;
     expect_count(&neko_chats, "position == cellGroup.rows.indexOf(appIconRow)", 2, "verify native chat settings icon click and binding")?;
-    expect_count(&neko_chats, "Иконка приложения", 1, "verify native chat settings icon label")?;
+    expect_count(&neko_chats, "getString(R.string.AppIcon)", 1, "verify native chat settings icon label")?;
     let extera_chats = read_file(&proj.join("src/main/java/app/exteraless/settings/OpenExteraChatsActivity.java"))?;
     expect_count(&extera_chats, "appIconRow", 0, "verify no duplicate icon picker in client settings")?;
     let profile = read_file(&proj.join("src/main/java/org/telegram/ui/ProfileActivity.java"))?;
