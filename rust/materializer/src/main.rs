@@ -848,6 +848,12 @@ fn run() -> Result<(), String> {
     // GrapeBadges uses BC lightweight Ed25519 classes. Replace any legacy
     // transitive provider with one maintained artifact to avoid duplicate classes.
     build = patch_bouncycastle_dependencies(&build)?;
+    build = patch_once(
+        &build,
+        "    implementation 'org.osmdroid:osmdroid-android:6.1.20'",
+        "    implementation 'org.osmdroid:osmdroid-android:6.1.20'\\n    implementation 'org.osmdroid:osmdroid-mapsforge:6.1.20'",
+        "Mapsforge offline vector map renderer",
+    )?;
     build = patch_once(&build, "            version '3.11'", "            version = '3.11'", "chaquopy version assignment")?;
     build = patch_once(&build, "        aidl true", "        aidl = true", "aidl assignment")?;
     build = patch_once(
@@ -1042,8 +1048,50 @@ fn run() -> Result<(), String> {
     )?;
     write_file(&notification_path, &notification)?;
 
+    let maps_provider_path = proj.join("src/main/java/org/telegram/messenger/OSMDroidMapsProvider.java");
+    let mut maps_provider = read_file(&maps_provider_path)?;
+    maps_provider = patch_once(&maps_provider, "import android.content.Context;",
+        "import android.app.Application;\nimport android.content.Context;", "Mapsforge Application import")?;
+    maps_provider = patch_once(&maps_provider,
+        "import org.osmdroid.tileprovider.tilesource.XYTileSource;",
+        "import org.osmdroid.tileprovider.tilesource.XYTileSource;\nimport org.osmdroid.mapsforge.MapsForgeTileProvider;\nimport org.osmdroid.mapsforge.MapsForgeTileSource;\nimport org.osmdroid.tileprovider.util.SimpleRegisterReceiver;",
+        "Mapsforge provider imports")?;
+    maps_provider = patch_once(&maps_provider, "import java.util.List;",
+        "import java.util.List;\nimport java.util.Locale;", "Mapsforge locale import")?;
+    maps_provider = patch_once(&maps_provider,
+        "public class OSMDroidMapsProvider implements IMapsProvider {",
+        "public class OSMDroidMapsProvider implements IMapsProvider {\n    private static boolean mapsforgeInitialized;",
+        "Mapsforge initialization state")?;
+    maps_provider = patch_once(&maps_provider,
+        "    public void initializeMaps(Context context) {\n\n    }",
+        "    public void initializeMaps(Context context) {\n        synchronized (OSMDroidMapsProvider.class) {\n            if (!mapsforgeInitialized) {\n                MapsForgeTileSource.createInstance((Application) context.getApplicationContext());\n                mapsforgeInitialized = true;\n            }\n        }\n    }",
+        "initialize Mapsforge graphics factory")?;
+    maps_provider = patch_once(&maps_provider,
+        "        private final MapView mapView;\n\n        private ITouchInterceptor dispatchInterceptor;",
+        "        private final MapView mapView;\n        private MapsForgeTileSource mapsForgeSource;\n        private OSMDroidMapImpl mapImpl;\n\n        private ITouchInterceptor dispatchInterceptor;",
+        "Mapsforge map view state")?;
+    maps_provider = patch_once(&maps_provider,
+        "        public void getMapAsync(Consumer<IMap> callback) {\n            callback.accept(new OSMDroidMapImpl(this.mapView));\n        }",
+        "        public void getMapAsync(Consumer<IMap> callback) {\n            reloadMaps();\n            mapImpl = new OSMDroidMapImpl(this.mapView);\n            mapImpl.setMapsForgeSource(mapsForgeSource);\n            callback.accept(mapImpl);\n        }\n\n        public void reloadMaps() {\n            File mapsDir = new File(mapView.getContext().getFilesDir(), \"maps\");\n            File[] files = mapsDir.listFiles((dir, name) -> name.toLowerCase(Locale.US).endsWith(\".map\"));\n            if (files == null || files.length == 0) {\n                mapsForgeSource = null;\n                mapView.setTileSource(TileSourceFactory.MAPNIK);\n            } else {\n                mapsForgeSource = MapsForgeTileSource.createFromFiles(files);\n                MapsForgeTileProvider provider = new MapsForgeTileProvider(\n                        new SimpleRegisterReceiver(mapView.getContext()), mapsForgeSource, null);\n                mapView.setTileProvider(provider);\n                mapView.setTileSource(mapsForgeSource);\n            }\n            if (mapImpl != null) {\n                mapImpl.setMapsForgeSource(mapsForgeSource);\n            }\n            mapView.invalidate();\n        }",
+        "load offline Mapsforge map files")?;
+    maps_provider = patch_once(&maps_provider,
+        "        private OSMDroidUISettings uiSettings;\n        private OSMDroidMapImpl(MapView mapView) {",
+        "        private OSMDroidUISettings uiSettings;\n        private MapsForgeTileSource mapsForgeSource;\n        private void setMapsForgeSource(MapsForgeTileSource source) { mapsForgeSource = source; }\n        private OSMDroidMapImpl(MapView mapView) {",
+        "Mapsforge map type state")?;
+    maps_provider = patch_once(&maps_provider,
+        "        public void setMapType(int mapType) {\n            switch (mapType) {",
+        "        public void setMapType(int mapType) {\n            if (mapsForgeSource != null) {\n                mapView.setTileSource(mapsForgeSource);\n                mapView.invalidate();\n                return;\n            }\n            switch (mapType) {",
+        "keep Mapsforge vector source selected")?;
+    write_file(&maps_provider_path, &maps_provider)?;
+
     let app_path = proj.join("src/main/java/org/telegram/messenger/ApplicationLoader.java");
     let mut app = read_file(&app_path)?;
+    app = patch_once(
+        &app,
+        "            if (NekoConfig.useOSMDroidMap.Bool())\n                mapsProvider = new OSMDroidMapsProvider();\n            else {\n                mapsProvider = new GoogleMapsProvider();\n            }",
+        "            mapsProvider = new OSMDroidMapsProvider();",
+        "use Mapsforge-backed OSM provider instead of Google Maps",
+    )?;
     app = patch_once(
         &app,
         "        NekoConfig.init();",
