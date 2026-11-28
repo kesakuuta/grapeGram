@@ -1024,6 +1024,11 @@ fn run() -> Result<(), String> {
         r#"        manifestPlaceholders += [GLYPH_API_KEY: glyphKey]"#,
         "remove unused Google Maps API placeholder",
     )?;
+    build = build.replace("    implementation 'com.google.android.gms:play-services-maps:20.0.0'\\n", "");
+    build = build.replace("        def mapsKey = 'AIzaSyDE_x6GRKJCSfCY33soBYUQ2piYsgjVpVE'\\n", "");
+    build = build.replace("            mapsKey = properties.getProperty('MAPS_API_KEY') ?: System.getenv('MAPS_API_KEY') ?: mapsKey\\n", "");
+    build = build.replace("            mapsKey = System.getenv('MAPS_API_KEY') ?: mapsKey\\n", "");
+
     build = patch_once(
         &build,
         "                arguments '-DANDROID_STL=c++_static', '-DANDROID_PLATFORM=android-27', '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON'",
@@ -1251,6 +1256,21 @@ fn run() -> Result<(), String> {
         "notification service grapeGram icon",
     )?;
     write_file(&notification_path, &notification)?;
+
+    let google_maps_path = proj.join("src/main/java/org/telegram/messenger/GoogleMapsProvider.java");
+    write_file(&google_maps_path, r#"package org.telegram.messenger;
+
+public final class GoogleMapsProvider extends OSMDroidMapsProvider {
+}
+"#)?;
+
+    let neko_location_path = proj.join("src/main/java/tw/nekomimi/nekogram/location/NekoLocationSource.java");
+    write_file(&neko_location_path, r#"package tw.nekomimi.nekogram.location;
+
+/** Legacy Google Maps location adapter; Mapsforge uses the OSM location overlay. */
+public final class NekoLocationSource {
+}
+"#)?;
 
     let maps_provider_path = proj.join("src/main/java/org/telegram/messenger/OSMDroidMapsProvider.java");
     let mut maps_provider = read_file(&maps_provider_path)?;
