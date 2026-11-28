@@ -147,8 +147,8 @@ fn patch_bouncycastle_dependencies(build: &str) -> Result<String, String> {
     patch_once(
         &patched,
         "    implementation 'org.osmdroid:osmdroid-android:6.1.20'\n",
-        "    implementation('org.osmdroid:osmdroid-android:6.1.20') {\n        // osmdroid pulls the plain JAR; the app already uses the Android AAR.\n        exclude group: 'com.caverock', module: 'androidsvg'\n    }\n",
-        "avoid duplicate AndroidSVG classes",
+        "    implementation('org.osmdroid:osmdroid-android:6.1.20') {\n        // osmdroid pulls the plain JAR; the app already uses the Android AAR.\n        exclude group: 'com.caverock', module: 'androidsvg'\n    }\n    implementation 'org.osmdroid:osmdroid-mapsforge:6.1.20'\n",
+        "avoid duplicate AndroidSVG classes and add Mapsforge renderer",
     )
 }
 
@@ -1017,14 +1017,13 @@ fn run() -> Result<(), String> {
     // GrapeBadges uses BC lightweight Ed25519 classes. Replace any legacy
     // transitive provider with one maintained artifact to avoid duplicate classes.
     build = patch_bouncycastle_dependencies(&build)?;
+    build = patch_once(&build, "            version '3.11'", "            version = '3.11'", "chaquopy version assignment")?;
     build = patch_once(
         &build,
-        "    implementation 'org.osmdroid:osmdroid-android:6.1.20'",
-        r#"    implementation 'org.osmdroid:osmdroid-android:6.1.20'
-    implementation 'org.osmdroid:osmdroid-mapsforge:6.1.20'"#,
-        "Mapsforge offline vector map renderer",
+        "        environment('CMAKE_POLICY_VERSION_MINIMUM', '3.5')",
+        "        environment('CMAKE_POLICY_VERSION_MINIMUM', '3.10')",
+        "Chaquopy CMake policy compatibility",
     )?;
-    build = patch_once(&build, "            version '3.11'", "            version = '3.11'", "chaquopy version assignment")?;
     build = patch_once(&build, "        aidl true", "        aidl = true", "aidl assignment")?;
     build = patch_once(
         &build,
