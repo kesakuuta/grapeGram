@@ -995,7 +995,8 @@ fn run() -> Result<(), String> {
     build = patch_once(
         &build,
         "    implementation 'org.osmdroid:osmdroid-android:6.1.20'",
-        "    implementation 'org.osmdroid:osmdroid-android:6.1.20'\\n    implementation 'org.osmdroid:osmdroid-mapsforge:6.1.20'",
+        r#"    implementation 'org.osmdroid:osmdroid-android:6.1.20'
+    implementation 'org.osmdroid:osmdroid-mapsforge:6.1.20'"#,
         "Mapsforge offline vector map renderer",
     )?;
     build = patch_once(&build, "            version '3.11'", "            version = '3.11'", "chaquopy version assignment")?;
