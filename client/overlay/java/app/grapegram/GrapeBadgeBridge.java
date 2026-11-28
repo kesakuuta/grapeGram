@@ -91,7 +91,7 @@ public final class GrapeBadgeBridge {
             ProfileStatus status = "developer".equals(entry.badge)
                     ? ProfileStatus.DEVELOPER : ProfileStatus.SUPPORTER;
             BadgesController.INSTANCE.getApiBadgeSource().put(id,
-                    new BadgeInfo(new BadgeDTO(documentId, badgeText(id)), status, false));
+                    new BadgeInfo(new BadgeDTO(documentId, badgeText(id, entry.badge)), status, false));
             nextIds.add(Long.toString(id));
         }
         prefs.edit().putStringSet(KEY_SYNCED_IDS, nextIds).apply();
@@ -100,18 +100,25 @@ public final class GrapeBadgeBridge {
                 NotificationCenter.updateInterfaces, MessagesController.UPDATE_MASK_EMOJI_STATUS);
     }
 
-    private static String badgeText(long userId) {
+    private static String badgeText(long userId, String badge) {
         TLRPC.User user = MessagesController.getInstance(UserConfig.selectedAccount).getUser(userId);
+        String subject = "Пользователь";
         if (user != null && user.username != null && !user.username.isEmpty()) {
-            return "@" + user.username + " поддержал разработку grapeGram!";
-        }
-        if (user != null) {
+            subject = "@" + user.username;
+        } else if (user != null) {
             String name = UserObject.getUserName(user);
-            if (name != null && !name.isEmpty()) {
-                return name + " поддержал разработку grapeGram!";
-            }
+            if (name != null && !name.isEmpty()) subject = name;
         }
-        return "Пользователь поддержал разработку grapeGram!";
+        if ("founder".equals(badge) || "owner".equals(badge) || "owners_badge".equals(badge)) {
+            return subject + " — основатель grapeGram!";
+        }
+        if ("developer".equals(badge)) {
+            return subject + " помогает разрабатывать grapeGram!";
+        }
+        if ("contributor".equals(badge)) {
+            return subject + " внёс вклад в grapeGram!";
+        }
+        return subject + " поддержал разработку grapeGram!";
     }
 
     private static boolean isKnownBadge(String badge) {

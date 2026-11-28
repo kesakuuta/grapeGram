@@ -1024,10 +1024,14 @@ fn run() -> Result<(), String> {
         r#"        manifestPlaceholders += [GLYPH_API_KEY: glyphKey]"#,
         "remove unused Google Maps API placeholder",
     )?;
-    build = build.replace("    implementation 'com.google.android.gms:play-services-maps:20.0.0'\\n", "");
-    build = build.replace("        def mapsKey = 'AIzaSyDE_x6GRKJCSfCY33soBYUQ2piYsgjVpVE'\\n", "");
-    build = build.replace("            mapsKey = properties.getProperty('MAPS_API_KEY') ?: System.getenv('MAPS_API_KEY') ?: mapsKey\\n", "");
-    build = build.replace("            mapsKey = System.getenv('MAPS_API_KEY') ?: mapsKey\\n", "");
+    build = build.lines()
+        .filter(|line| !line.trim_start().starts_with("implementation 'com.google.android.gms:play-services-maps:"))
+        .filter(|line| !line.trim_start().starts_with("def mapsKey ="))
+        .filter(|line| !line.trim_start().starts_with("mapsKey = properties.getProperty"))
+        .filter(|line| !line.trim_start().starts_with("mapsKey = System.getenv"))
+        .collect::<Vec<_>>()
+        .join("\n");
+    build.push('\n');
 
     build = patch_once(
         &build,
@@ -1247,12 +1251,29 @@ fn run() -> Result<(), String> {
     )?;
     write_file(&locale_utils_path, &locale_utils)?;
 
+    let session_cell_path = proj.join("src/main/java/org/telegram/ui/Cells/SessionCell.java");
+    let mut session_cell = read_file(&session_cell_path)?;
+    session_cell = patch_once(
+        &session_cell,
+        r#"session.app_name.contains("Nagram X") || session.app_name.contains("NagramX")
+                || session.app_name.contains("exteraless")"#,
+        r#"session.app_name.contains("grapeGram") || session.app_name.contains("grapegram")"#,
+        "session list grapeGram identity",
+    )?;
+    session_cell = patch_once(
+        &session_cell,
+        "iconId = R.drawable.exteraless_notification;",
+        "iconId = R.drawable.grape_notification;",
+        "session list grape notification icon",
+    )?;
+    write_file(&session_cell_path, &session_cell)?;
+
     let notification_path = proj.join("src/main/java/org/telegram/messenger/NotificationsService.java");
     let mut notification = read_file(&notification_path)?;
     notification = patch_once(
         &notification,
         "setSmallIcon(R.drawable.exteraless_notification)",
-        "setSmallIcon(R.drawable.grape_icon_original)",
+        "setSmallIcon(R.drawable.grape_notification)",
         "notification service grapeGram icon",
     )?;
     write_file(&notification_path, &notification)?;
@@ -1281,7 +1302,7 @@ public final class NekoLocationSource {
         "import org.osmdroid.tileprovider.tilesource.XYTileSource;\nimport org.osmdroid.mapsforge.MapsForgeTileProvider;\nimport org.osmdroid.mapsforge.MapsForgeTileSource;\nimport org.osmdroid.tileprovider.util.SimpleRegisterReceiver;",
         "Mapsforge provider imports")?;
     maps_provider = patch_once(&maps_provider, "import java.util.List;",
-        "import java.util.List;\nimport java.util.Locale;", "Mapsforge locale import")?;
+        "import java.util.List;\nimport java.util.Locale;\nimport java.io.File;", "Mapsforge file and locale imports")?;
     maps_provider = patch_once(&maps_provider,
         "public class OSMDroidMapsProvider implements IMapsProvider {",
         "public class OSMDroidMapsProvider implements IMapsProvider {\n    private static boolean mapsforgeInitialized;",
@@ -1308,6 +1329,16 @@ public final class NekoLocationSource {
         "keep Mapsforge vector source selected")?;
     write_file(&maps_provider_path, &maps_provider)?;
 
+    let neko_config_path = proj.join("src/main/java/tw/nekomimi/nekogram/NekoConfig.java");
+    let mut neko_config = read_file(&neko_config_path)?;
+    neko_config = patch_once(
+        &neko_config,
+        r#"customSavePath = addConfig("customSavePath", configTypeString, "exteraless")"#,
+        r#"customSavePath = addConfig("customSavePath", configTypeString, "grapeGram")"#,
+        "default storage folder grapeGram",
+    )?;
+    write_file(&neko_config_path, &neko_config)?;
+
     let app_path = proj.join("src/main/java/org/telegram/messenger/ApplicationLoader.java");
     let mut app = read_file(&app_path)?;
     app = patch_once(
@@ -1320,7 +1351,7 @@ public final class NekoLocationSource {
         &app,
         "        NekoConfig.init();",
         r#"        NekoConfig.init();
-        if ("exteraless".equals(NekoConfig.customSavePath.String())) {
+        if ("exteraless".equals(NekoConfig.customSavePath.String()) || NekoConfig.customSavePath.String().isEmpty()) {
             NekoConfig.customSavePath.setConfigString("grapeGram");
         }"#,
         "migrate default saved files folder to grapeGram",

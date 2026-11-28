@@ -218,7 +218,7 @@ public class GrapeSettingsActivity extends BaseFragment {
                     }
                     String role;
                     switch (e.badge) {
-                        case "founder": role = "Основатель grapeGram"; break;
+                        case "founder": case "owner": case "owners_badge": role = "Основатель grapeGram"; break;
                         case "developer": role = "Разработчик grapeGram"; break;
                         case "contributor": role = "Участник команды grapeGram"; break;
                         default: role = "Поддержал разработку grapeGram"; break;
