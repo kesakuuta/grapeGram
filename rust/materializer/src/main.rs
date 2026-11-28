@@ -1149,37 +1149,43 @@ fn run() -> Result<(), String> {
         "req.api_hash = tw.nekomimi.nekogram.NekoXConfig.currentAppHash();", "firebase api hash")?;
     write_file(&firebase_path, &firebase)?;
 
-    let chats_path = proj.join("src/main/java/app/exteraless/settings/OpenExteraChatsActivity.java");
-    let mut chats = read_file(&chats_path)?;
-    chats = patch_once(&chats,
-        "    private int linksHeaderRow = -1;",
-        "    private int appIconRow = -1;\n    private int linksHeaderRow = -1;",
-        "chats icon field")?;
-    chats = patch_once(&chats,
-        "        linksHeaderRow = addRow(\"linksHeader\");",
-        "        appIconRow = addRow(\"appIcon\");\n        linksHeaderRow = addRow(\"linksHeader\");",
-        "chats icon row")?;
-    chats = patch_once(&chats,
-        "        } else if (position == aiChatRow) {\n            presentFragment(new app.exteraless.ai.ui.AiSettingsActivity());\n            return;\n        }",
-        "        } else if (position == appIconRow) {\n            presentFragment(new app.exteraless.appicons.AppIconsActivity());\n            return;\n        } else if (position == aiChatRow) {\n            presentFragment(new app.exteraless.ai.ui.AiSettingsActivity());\n            return;\n        }",
-        "chats icon click")?;
-    chats = patch_once(&chats,
-        "            } else if (position == aiChatRow) {\n                cell.setTextAndIcon(getString(R.string.OEChatsAiChat), aiChatIcon(), true);",
-        "            } else if (position == appIconRow) {\n                cell.setTextAndIcon(\"Иконка приложения\", appIconIcon(), true);\n                cell.setSubtitle(\"Оригинальная, Аметист, Мозаика и другие\");\n            } else if (position == aiChatRow) {\n                cell.setTextAndIcon(getString(R.string.OEChatsAiChat), aiChatIcon(), true);",
-        "chats icon bind")?;
-    chats = patch_once(&chats,
-        "if (position == inlineMathSettingsRow || position == aiChatRow || position == chatSettingsRow || position == menusRow || position == mediaRow) {",
-        "if (position == inlineMathSettingsRow || position == appIconRow || position == aiChatRow || position == chatSettingsRow || position == menusRow || position == mediaRow) {",
-        "chats icon view type")?;
-    if !chats.contains("private static int appIconIcon()") {
-        let end = chats.rfind('}').ok_or("chats final brace")?;
-        chats.insert_str(end, r#"
-    private static int appIconIcon() {
-        return R.drawable.grape_icon_original;
+    // Put the launcher icon picker in Telegram's native Settings > Chat Settings screen.
+    let neko_chats_path = proj.join("src/main/java/tw/nekomimi/nekogram/settings/NekoChatSettingsActivity.java");
+    let mut neko_chats = read_file(&neko_chats_path)?;
+    neko_chats = patch_once(
+        &neko_chats,
+        "import tw.nekomimi.nekogram.NekoConfig;\n",
+        "import tw.nekomimi.nekogram.NekoConfig;\nimport app.exteraless.appicons.AppIcons;\n",
+        "native chat settings app icon import",
+    )?;
+    neko_chats = patch_once(
+        &neko_chats,
+        "    private final AbstractConfigCell emojiSetsRow = cellGroup.appendCell(new ConfigCellCustom(\"EmojiSets\", ConfigCellCustom.CUSTOM_ITEM_EmojiSet, true));\n",
+        "    private final AbstractConfigCell emojiSetsRow = cellGroup.appendCell(new ConfigCellCustom(\"EmojiSets\", ConfigCellCustom.CUSTOM_ITEM_EmojiSet, true));\n    private final AbstractConfigCell appIconRow = cellGroup.appendCell(new ConfigCellCustom(\"GrapeAppIcon\", CellGroup.ITEM_TYPE_TEXT_SETTINGS_CELL, true));\n",
+        "native chat settings app icon row",
+    )?;
+    neko_chats = patch_once(
+        &neko_chats,
+        "        } else if (position == cellGroup.rows.indexOf(emojiSetsRow)) {\n            presentFragment(new NekoEmojiSettingsActivity());",
+        "        } else if (position == cellGroup.rows.indexOf(appIconRow)) {\n            presentFragment(new app.exteraless.appicons.AppIconsActivity());\n        } else if (position == cellGroup.rows.indexOf(emojiSetsRow)) {\n            presentFragment(new NekoEmojiSettingsActivity());",
+        "native chat settings app icon click",
+    )?;
+    neko_chats = patch_once(
+        &neko_chats,
+        "                } else if (position == cellGroup.rows.indexOf(doubleTapActionOutRow)) {\n                    textCell.setTextAndValue(getString(R.string.DoubleTapOutgoing), DoubleTap.doubleTapActionMap.get(NaConfig.INSTANCE.getDoubleTapActionOut().Int()), true);",
+        "                } else if (position == cellGroup.rows.indexOf(doubleTapActionOutRow)) {\n                    textCell.setTextAndValue(getString(R.string.DoubleTapOutgoing), DoubleTap.doubleTapActionMap.get(NaConfig.INSTANCE.getDoubleTapActionOut().Int()), true);\n                } else if (position == cellGroup.rows.indexOf(appIconRow)) {\n                    textCell.setTextAndValue(\"Иконка приложения\", AppIcons.title(AppIcons.current()), true);",
+        "native chat settings app icon bind",
+    )?;
+    if !neko_chats.contains("public void onResume() {\n        super.onResume();\n        if (listAdapter != null) {\n            listAdapter.notifyItemChanged(cellGroup.rows.indexOf(appIconRow));\n        }\n    }") {
+        let marker = "    @Override\n    public void onFragmentDestroy() {";
+        neko_chats = patch_once(
+            &neko_chats,
+            marker,
+            "    @Override\n    public void onResume() {\n        super.onResume();\n        if (listAdapter != null) {\n            listAdapter.notifyItemChanged(cellGroup.rows.indexOf(appIconRow));\n        }\n    }\n\n"+marker,
+            "native chat settings app icon refresh",
+        )?;
     }
-"#);
-    }
-    write_file(&chats_path, &chats)?;
+    write_file(&neko_chats_path, &neko_chats)?;
 
     let plugins_path = proj.join("src/main/java/app/exteraless/plugins/ui/PluginsActivity.java");
     let mut plugins = read_file(&plugins_path)?;
@@ -1398,10 +1404,12 @@ public final class NekoLocationSource {
     expect_count(app_tag, "android:roundIcon=\"@drawable/grape_icon_original\"", 1, "verify roundIcon")?;
     let settings = read_file(&settings_path)?;
     expect_count(&settings, "case 7001:", 1, "verify settings case")?;
-    let chats = read_file(&chats_path)?;
-    expect_count(&chats, "appIconRow = addRow(\"appIcon\");", 1, "verify chats icon row")?;
-    expect_count(&chats, "position == appIconRow", 3, "verify chats icon click, view type and binding")?;
-    expect_count(&chats, "Иконка приложения", 1, "verify chats icon label")?;
+    let neko_chats = read_file(&proj.join("src/main/java/tw/nekomimi/nekogram/settings/NekoChatSettingsActivity.java"))?;
+    expect_count(&neko_chats, "appIconRow = cellGroup.appendCell", 1, "verify native chat settings icon row")?;
+    expect_count(&neko_chats, "position == cellGroup.rows.indexOf(appIconRow)", 2, "verify native chat settings icon click and binding")?;
+    expect_count(&neko_chats, "Иконка приложения", 1, "verify native chat settings icon label")?;
+    let extera_chats = read_file(&proj.join("src/main/java/app/exteraless/settings/OpenExteraChatsActivity.java"))?;
+    expect_count(&extera_chats, "appIconRow", 0, "verify no duplicate icon picker in client settings")?;
     let profile = read_file(&proj.join("src/main/java/org/telegram/ui/ProfileActivity.java"))?;
     expect_count(&profile, "R.drawable.grape_badge", 1, "verify profile grape badge drawable")?;
     let user_cell = read_file(&proj.join("src/main/java/org/telegram/ui/Cells/UserCell.java"))?;
