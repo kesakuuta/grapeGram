@@ -38,7 +38,6 @@ import app.exteraless.ai.ui.AiSettingsActivity;
 import app.exteraless.plugins.ui.PluginsActivity;
 import app.exteraless.settings.OpenExteraAppearanceActivity;
 import app.exteraless.settings.OpenExteraAyuMomentsActivity;
-import app.exteraless.settings.OpenExteraChatsActivity;
 import app.exteraless.settings.OpenExteraCloudActivity;
 import app.exteraless.settings.OpenExteraGeneralActivity;
 import app.exteraless.settings.OpenExteraOtherActivity;
@@ -47,18 +46,14 @@ import app.exteraless.settings.OpenExteraOtherActivity;
 public class GrapeSettingsActivity extends BaseFragment {
 
     private static final int ID_APPEARANCE = 1;
-    private static final int ID_CHATS = 2;
     private static final int ID_AYU = 3;
     private static final int ID_AI = 4;
     private static final int ID_PLUGINS = 5;
-    private static final int ID_BADGES = 6;
     private static final int ID_CREDITS = 7;
     private static final int ID_GENERAL = 8;
     private static final int ID_OTHER = 9;
     private static final int ID_CLOUD = 10;
     private static final int ID_SOURCE = 12;
-    private static final int ID_ICONS_DESIGN = 13;
-    private static final int ID_DESIGN_STUDIO = 14;
 
     private UniversalRecyclerView listView;
 
@@ -145,14 +140,9 @@ public class GrapeSettingsActivity extends BaseFragment {
     }
 
     private void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
-        items.add(UItem.asHeader("Разделы"));
-        items.add(UItem.asShadow(null));
-
         items.add(UItem.asHeader("Внешний вид"));
         items.add(row(ID_APPEARANCE, IconBackgroundColors.PURPLE, R.drawable.settings_account,
                 "Оформление", "темы, анимации, Monet"));
-        items.add(row(ID_CHATS, IconBackgroundColors.BLUE, R.drawable.settings_chat,
-                "Чаты", "сообщения, папки, иконка приложения"));
         items.add(row(ID_AYU, IconBackgroundColors.ORANGE, R.drawable.settings_folders,
                 "AyuMoments", "истории и статусы"));
         items.add(UItem.asShadow(null));
@@ -172,8 +162,6 @@ public class GrapeSettingsActivity extends BaseFragment {
         items.add(UItem.asShadow(null));
 
         items.add(UItem.asHeader("О приложении"));
-        items.add(row(ID_BADGES, IconBackgroundColors.BLUE_DEEP, R.drawable.filled_profile_settings,
-                "Бейджи", "подписанный список из GitHub"));
         items.add(row(ID_CLOUD, IconBackgroundColors.CYAN, R.drawable.cloud_sync,
                 "Облако", "резервная копия настроек"));
         items.add(row(ID_CREDITS, IconBackgroundColors.ORANGE_DEEP, R.drawable.settings_ask,
@@ -185,11 +173,6 @@ public class GrapeSettingsActivity extends BaseFragment {
                 "Исходный код", "GitHub"));
         items.add(UItem.asShadow(null));
 
-        items.add(UItem.asHeader("Дизайн"));
-        items.add(row(ID_ICONS_DESIGN, IconBackgroundColors.PURPLE, R.drawable.settings_account,
-                "Иконки и оформление", "@the8055u"));
-        items.add(row(ID_DESIGN_STUDIO, IconBackgroundColors.CYAN, R.drawable.settings_premium,
-                "Дизайн-студия", "@BlueprintDsgn"));
     }
 
     private static UItem row(int id, IconBackgroundColors colors, int icon, String title, String subtitle) {
@@ -200,9 +183,6 @@ public class GrapeSettingsActivity extends BaseFragment {
         switch (item.id) {
             case ID_APPEARANCE:
                 presentFragment(new OpenExteraAppearanceActivity());
-                break;
-            case ID_CHATS:
-                presentFragment(new OpenExteraChatsActivity());
                 break;
             case ID_AYU:
                 presentFragment(new OpenExteraAyuMomentsActivity());
@@ -219,9 +199,6 @@ public class GrapeSettingsActivity extends BaseFragment {
             case ID_PLUGINS:
                 presentFragment(new PluginsActivity());
                 break;
-            case ID_BADGES:
-                showBadges();
-                break;
             case ID_CLOUD:
                 presentFragment(new OpenExteraCloudActivity());
                 break;
@@ -230,12 +207,6 @@ public class GrapeSettingsActivity extends BaseFragment {
                 break;
             case ID_SOURCE:
                 Browser.openUrl(getParentActivity(), "https://github.com/kesakuuta/grapeGram");
-                break;
-            case ID_ICONS_DESIGN:
-                Browser.openUrl(getParentActivity(), "https://t.me/the8055u");
-                break;
-            case ID_DESIGN_STUDIO:
-                Browser.openUrl(getParentActivity(), "https://t.me/BlueprintDsgn");
                 break;
             default:
                 break;
