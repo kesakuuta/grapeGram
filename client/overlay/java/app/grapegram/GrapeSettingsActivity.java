@@ -27,6 +27,8 @@ import org.telegram.ui.SettingsActivity.SettingCell;
 
 import java.util.ArrayList;
 
+import app.grapegram.GrapeBadgeBridge;
+
 import app.exteraless.ai.ui.AiSettingsActivity;
 import app.exteraless.plugins.ui.PluginsActivity;
 import app.exteraless.settings.OpenExteraAppearanceActivity;
@@ -53,6 +55,7 @@ public class GrapeSettingsActivity extends BaseFragment {
     @Override
     public View createView(Context context) {
         setHasOwnBackground(true);
+        GrapeBadgeBridge.syncCachedAsync(context.getApplicationContext());
 
         actionBar.setBackButtonImage(R.drawable.ic_ab_back);
         actionBar.setAllowOverlayTitle(true);
