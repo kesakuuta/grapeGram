@@ -146,9 +146,9 @@ fn patch_bouncycastle_dependencies(build: &str) -> Result<String, String> {
     let patched = patch_once(build, "dependencies {\n", replacement, "Bouncy Castle dependency substitution")?;
     patch_once(
         &patched,
-        "    implementation 'org.osmdroid:osmdroid-android:6.1.20'\n",
-        "    implementation('org.osmdroid:osmdroid-android:6.1.20') {\n        // osmdroid pulls the plain JAR; the app already uses the Android AAR.\n        exclude group: 'com.caverock', module: 'androidsvg'\n    }\n    implementation 'org.osmdroid:osmdroid-mapsforge:6.1.20'\n",
-        "avoid duplicate AndroidSVG classes and add Mapsforge renderer",
+        "configurations.configureEach {\n    exclude group: 'androidx.recyclerview', module: 'recyclerview'\n",
+        "configurations.configureEach {\n    // Keep the Android AAR implementation; remove the duplicate plain JAR from any transitive path.\n    exclude group: 'com.caverock', module: 'androidsvg'\n    exclude group: 'androidx.recyclerview', module: 'recyclerview'\n",
+        "avoid duplicate AndroidSVG classes",
     )
 }
 
@@ -1017,6 +1017,12 @@ fn run() -> Result<(), String> {
     // GrapeBadges uses BC lightweight Ed25519 classes. Replace any legacy
     // transitive provider with one maintained artifact to avoid duplicate classes.
     build = patch_bouncycastle_dependencies(&build)?;
+    build = patch_once(
+        &build,
+        "    implementation 'org.osmdroid:osmdroid-android:6.1.20'",
+        "    implementation 'org.osmdroid:osmdroid-android:6.1.20'\n    implementation 'org.osmdroid:osmdroid-mapsforge:6.1.20'",
+        "Mapsforge offline vector map renderer",
+    )?;
     build = patch_once(&build, "            version '3.11'", "            version = '3.11'", "chaquopy version assignment")?;
     build = patch_once(
         &build,
@@ -1452,7 +1458,7 @@ mod tests {
 
     #[test]
     fn bouncycastle_dependency_is_substituted_and_added_once() {
-        let input = "plugins {}\ndependencies {\n    implementation 'org.osmdroid:osmdroid-android:6.1.20'\n}\n";
+        let input = "plugins {}\nconfigurations.configureEach {\n    exclude group: 'androidx.recyclerview', module: 'recyclerview'\n}\ndependencies {\n}\n";
         let output = patch_bouncycastle_dependencies(input).unwrap();
         assert_eq!(output.matches("implementation 'org.bouncycastle:bcprov-jdk18on:1.83'").count(), 1);
         assert_eq!(output.matches("substitute(module('org.bouncycastle:bcprov-jdk15to18'))").count(), 1);
