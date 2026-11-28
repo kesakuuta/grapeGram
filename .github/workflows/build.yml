@@ -61,6 +61,7 @@ jobs:
       ALIAS_NAME: ${{ secrets.ALIAS_NAME }}
       ALIAS_PASS: ${{ secrets.ALIAS_PASS }}
       BASE_COMMIT: 31a35e4683fb420ee782cdd32f36aea812bf756c
+      COMMIT_ID: ${{ github.sha }}
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: actions/setup-java@v6.3.0
@@ -74,10 +75,10 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: rust/materializer
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6
         with:
           cache-read-only: false
-          gradle-home-cache-cleanup: true
+          cache-cleanup: on-success
       - name: Secret scan
         run: |
           python3 - <<'PY'
