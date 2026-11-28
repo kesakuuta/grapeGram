@@ -1111,7 +1111,7 @@ fn run() -> Result<(), String> {
         "chats icon field")?;
     chats = patch_once(&chats,
         "        linksHeaderRow = addRow(\"linksHeader\");",
-        "        appIconRow = addRow();\n        linksHeaderRow = addRow(\"linksHeader\");",
+        "        appIconRow = addRow(\"appIcon\");\n        linksHeaderRow = addRow(\"linksHeader\");",
         "chats icon row")?;
     chats = patch_once(&chats,
         "        } else if (position == aiChatRow) {\n            presentFragment(new app.exteraless.ai.ui.AiSettingsActivity());\n            return;\n        }",
@@ -1285,7 +1285,7 @@ fn run() -> Result<(), String> {
     let settings = read_file(&settings_path)?;
     expect_count(&settings, "case 7001:", 1, "verify settings case")?;
     let chats = read_file(&chats_path)?;
-    expect_count(&chats, "appIconRow = addRow();", 1, "verify chats icon row")?;
+    expect_count(&chats, "appIconRow = addRow(\"appIcon\");", 1, "verify chats icon row")?;
     expect_count(&chats, "position == appIconRow", 3, "verify chats icon click, view type and binding")?;
     expect_count(&chats, "Иконка приложения", 1, "verify chats icon label")?;
     let launcher = read_file(&launcher_path)?;
