@@ -1181,7 +1181,7 @@ fn run() -> Result<(), String> {
         neko_chats = patch_once(
             &neko_chats,
             marker,
-            "    @Override\n    public void onResume() {\n        super.onResume();\n        if (listAdapter != null) {\n            listAdapter.notifyItemChanged(cellGroup.rows.indexOf(appIconRow));\n        }\n    }\n\n"+marker,
+            &format!("    @Override\n    public void onResume() {{\n        super.onResume();\n        if (listAdapter != null) {{\n            listAdapter.notifyItemChanged(cellGroup.rows.indexOf(appIconRow));\n        }}\n    }}\n\n{}", marker),
             "native chat settings app icon refresh",
         )?;
     }
