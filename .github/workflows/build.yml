@@ -145,11 +145,11 @@ jobs:
           echo "release keystore installed (not committed)"
       - name: Chaquopy build python
         run: echo "CHAQUOPY_BUILD_PYTHON=$(command -v python3.11)" >> "$GITHUB_ENV"
-      - name: Release APK + AAB (signed)
+      - name: Release APK (signed, arm64)
         working-directory: ${{ runner.temp }}/base
         run: |
           set -o pipefail
-          ./gradlew :TMessagesProj:assembleRelease :TMessagesProj:bundleRelease \
+          NATIVE_TARGET=arm64-v8a ./gradlew :TMessagesProj:assembleRelease \
             --no-daemon --stacktrace --warning-mode=all --build-cache 2>&1 \
             | tee "$RUNNER_TEMP/gradle.log"
       - name: Warning report
@@ -198,22 +198,25 @@ jobs:
           os.makedirs(out, exist_ok=True)
           patterns = [
               os.path.join(temp, 'base/TMessagesProj/build/outputs/apk/release/*.apk'),
-              os.path.join(temp, 'base/TMessagesProj/build/outputs/bundle/release/*.aab'),
           ]
           count = 0
           for pattern in patterns:
               for path in glob.glob(pattern, recursive=True):
                   base = os.path.basename(path)
-                  if base.endswith('.aab'):
-                      base = 'grapeGram-release.aab'
-                  elif not base.startswith('grapeGram'):
+                  if not base.startswith('grapeGram'):
                       base = 'grapeGram-' + base
                   dst = os.path.join(out, base)
                   shutil.copy2(path, dst)
                   print('artifact:', os.path.basename(dst))
                   count += 1
-          if count < 2:
-              raise SystemExit('expected release APK and AAB, got %d' % count)
+          if count < 1:
+              raise SystemExit('expected at least one signed release APK, got %d' % count)
+          import subprocess
+          apksigner = os.path.join(os.environ['ANDROID_HOME'], 'build-tools', '36.0.0', 'apksigner')
+          for path in glob.glob(os.path.join(out, '*.apk')):
+              subprocess.run(['unzip', '-tq', path], check=True)
+              subprocess.run([apksigner, 'verify', '--verbose', '--print-certs', path], check=True)
+              print('verified signed APK:', os.path.basename(path))
           PY
       - name: Upload artifacts
         uses: actions/upload-artifact@v7.0.2

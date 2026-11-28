@@ -12,6 +12,8 @@ import org.telegram.messenger.MessagesController;
 import org.telegram.messenger.NotificationCenter;
 import org.telegram.messenger.Utilities;
 import org.telegram.messenger.UserConfig;
+import org.telegram.messenger.UserObject;
+import org.telegram.tgnet.TLRPC;
 
 import java.util.Collections;
 import java.util.HashSet;
@@ -88,13 +90,27 @@ public final class GrapeBadgeBridge {
             ProfileStatus status = "developer".equals(entry.badge)
                     ? ProfileStatus.DEVELOPER : ProfileStatus.SUPPORTER;
             BadgesController.INSTANCE.getApiBadgeSource().put(id,
-                    new BadgeInfo(new BadgeDTO(documentId, "grapeGram"), status, false));
+                    new BadgeInfo(new BadgeDTO(documentId, badgeText(id)), status, false));
             nextIds.add(Long.toString(id));
         }
         prefs.edit().putStringSet(KEY_SYNCED_IDS, nextIds).apply();
 
         NotificationCenter.getInstance(UserConfig.selectedAccount).postNotificationName(
                 NotificationCenter.updateInterfaces, MessagesController.UPDATE_MASK_EMOJI_STATUS);
+    }
+
+    private static String badgeText(long userId) {
+        TLRPC.User user = MessagesController.getInstance(UserConfig.selectedAccount).getUser(userId);
+        if (user != null && user.username != null && !user.username.isEmpty()) {
+            return "@" + user.username + " поддержал разработку grapeGram!";
+        }
+        if (user != null) {
+            String name = UserObject.getUserName(user);
+            if (name != null && !name.isEmpty()) {
+                return name + " поддержал разработку grapeGram!";
+            }
+        }
+        return "Пользователь поддержал разработку grapeGram!";
     }
 
     private static boolean isKnownBadge(String badge) {

@@ -13,6 +13,9 @@ import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.LaunchActivity;
 
 import tw.nekomimi.nekogram.helpers.AppRestartHelper;
+import tw.nekomimi.nekogram.NekoXConfig;
+import tw.nekomimi.nekogram.utils.AndroidUtil;
+import org.telegram.messenger.PushListenerController;
 
 /** Required on first launch: user supplies their own api_id / api_hash from my.telegram.org. */
 public final class GrapeApiGate {
@@ -80,12 +83,15 @@ public final class GrapeApiGate {
                         maybeAsk(fragment);
                         return;
                     }
-                    SharedPreferences.Editor editor = context
-                            .getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit();
-                    editor.putInt("custom_api", 3);
-                    editor.putInt("custom_app_id", id);
-                    editor.putString("custom_app_hash", hash);
-                    editor.commit();
+                    // Update NekoXConfig's in-memory fields as well as its persisted
+                    // preferences. Writing SharedPreferences alone leaves the current
+                    // process on the default API until the user opens the three-dot menu.
+                    NekoXConfig.customApi = NekoXConfig.API_TYPE_CUSTOM;
+                    NekoXConfig.customAppId = id;
+                    NekoXConfig.customAppHash = hash;
+                    NekoXConfig.saveCustomApi();
+                    AndroidUtil.setPushService(false);
+                    PushListenerController.reconcilePushRegistration();
                     AppRestartHelper.triggerRebirth(context, new Intent(context, LaunchActivity.class));
                 })
                 .create();

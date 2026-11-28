@@ -676,6 +676,22 @@ fn run() -> Result<(), String> {
     )?;
     write_file(&launcher_path, &l)?;
 
+    let app_icons_path = proj.join("src/main/java/app/exteraless/appicons/AppIcons.java");
+    let mut app_icons = read_file(&app_icons_path)?;
+    app_icons = patch_once(
+        &app_icons,
+        "        for (LauncherIcon icon : LauncherIcon.values()) {\\n            if (!icon.premium || !blocked || LauncherIconController.isEnabled(icon)) {",
+        "        for (LauncherIcon icon : LauncherIcon.values()) {\\n            if (icon == LauncherIcon.EXTERALESS) {\\n                continue;\\n            }\\n            if (!icon.premium || !blocked || LauncherIconController.isEnabled(icon)) {",
+        "hide upstream Exteraless icon from grapeGram picker",
+    )?;
+    app_icons = patch_once(
+        &app_icons,
+        "        return LauncherIcon.EXTERALESS;",
+        "        return LauncherIcon.GRAPE_ORIGINAL;",
+        "grapeGram icon picker default",
+    )?;
+    write_file(&app_icons_path, &app_icons)?;
+
     let mut m = disable_alias(&manifest_before, "org.telegram.messenger.ExteralessIcon")?;
     let aliases = ICONS
         .iter()
@@ -829,6 +845,12 @@ fn run() -> Result<(), String> {
     build = patch_bouncycastle_dependencies(&build)?;
     build = patch_once(&build, "            version '3.11'", "            version = '3.11'", "chaquopy version assignment")?;
     build = patch_once(&build, "        aidl true", "        aidl = true", "aidl assignment")?;
+    build = patch_once(
+        &build,
+        "                arguments '-DANDROID_STL=c++_static', '-DANDROID_PLATFORM=android-27', '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON'",
+        "                arguments '-DANDROID_STL=c++_static', '-DANDROID_PLATFORM=android-27', '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON', '-DCMAKE_SUPPRESS_DEVELOPER_WARNINGS=ON', '-DCMAKE_WARN_DEPRECATED=OFF', '-DCMAKE_C_FLAGS=-w', '-DCMAKE_CXX_FLAGS=-w'",
+        "suppress inherited CMake and native compiler warnings",
+    )?;
     build = patch_once(
         &build,
         "            String gramName = 'exteraless'",
@@ -1005,8 +1027,24 @@ fn run() -> Result<(), String> {
     }
     write_file(&plugins_path, &plugins)?;
 
+    let notification_path = proj.join("src/main/java/org/telegram/messenger/NotificationsService.java");
+    let mut notification = read_file(&notification_path)?;
+    notification = patch_once(
+        &notification,
+        "setSmallIcon(R.drawable.exteraless_notification)",
+        "setSmallIcon(R.drawable.grape_icon_original)",
+        "notification service grapeGram icon",
+    )?;
+    write_file(&notification_path, &notification)?;
+
     let app_path = proj.join("src/main/java/org/telegram/messenger/ApplicationLoader.java");
     let mut app = read_file(&app_path)?;
+    app = patch_once(
+        &app,
+        "        NekoConfig.init();",
+        "        NekoConfig.init();\\n        if (\\"exteraless\\".equals(NekoConfig.customSavePath.String())) {\\n            NekoConfig.customSavePath.setConfigString(\\"grapeGram\\");\\n        }",
+        "migrate default saved files folder to grapeGram",
+    )?;
     app = patch_once(&app,
         "        super.onCreate();\n\n        // The widget engine's isolated process",
         "        super.onCreate();\n        app.grapegram.GrapeBadgeBridge.syncAsync(getApplicationContext());\n\n        // The widget engine's isolated process",
@@ -1030,6 +1068,10 @@ fn run() -> Result<(), String> {
     expect_count(app_tag, "android:roundIcon=\"@drawable/grape_icon_original\"", 1, "verify roundIcon")?;
     let settings = read_file(&settings_path)?;
     expect_count(&settings, "case 7001:", 1, "verify settings case")?;
+    let chats = read_file(&chats_path)?;
+    expect_count(&chats, "appIconRow = addRow();", 1, "verify chats icon row")?;
+    expect_count(&chats, "position == appIconRow", 2, "verify chats icon click and view type")?;
+    expect_count(&chats, "Иконка приложения", 1, "verify chats icon label")?;
     let launcher = read_file(&launcher_path)?;
     expect_count(&launcher, "GRAPE_ORIGINAL", 3, "verify launcher enum")?;
     let props = read_file(&props_path)?;

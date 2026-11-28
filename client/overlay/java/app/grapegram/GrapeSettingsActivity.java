@@ -8,6 +8,10 @@ import android.widget.Toast;
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.R;
+import org.telegram.messenger.MessagesController;
+import org.telegram.messenger.UserConfig;
+import org.telegram.messenger.UserObject;
+import org.telegram.tgnet.TLRPC;
 import org.telegram.messenger.Utilities;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.AlertDialog;
@@ -176,9 +180,28 @@ public class GrapeSettingsActivity extends BaseFragment {
                 GrapeBadgeBridge.syncCachedAsync(context.getApplicationContext());
                 StringBuilder sb = new StringBuilder();
                 for (GrapeBadges.Entry e : result.entries) {
-                    if (e.enabled) {
-                        sb.append(e.userId).append(" — ").append(e.badge).append('\n');
+                    if (!e.enabled) {
+                        continue;
                     }
+                    String displayName = "Участник grapeGram";
+                    try {
+                        long userId = Long.parseLong(e.userId);
+                        TLRPC.User user = MessagesController.getInstance(UserConfig.selectedAccount).getUser(userId);
+                        if (user != null) {
+                            displayName = UserObject.getUserName(user);
+                        }
+                    } catch (RuntimeException ignored) {
+                        // Never expose raw Telegram IDs in the public-facing badge screen.
+                    }
+                    String role;
+                    switch (e.badge) {
+                        case "founder": role = "Основатель grapeGram"; break;
+                        case "developer": role = "Разработчик grapeGram"; break;
+                        case "contributor": role = "Участник команды grapeGram"; break;
+                        default: role = "Поддержал разработку grapeGram"; break;
+                    }
+                    sb.append("🍇  ").append(displayName).append('\n')
+                            .append(role).append("\n\n");
                 }
                 if (sb.length() == 0) {
                     sb.append("Пока никому не выданы");
