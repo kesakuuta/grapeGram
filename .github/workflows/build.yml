@@ -150,13 +150,32 @@ jobs:
           echo "release keystore installed (not committed)"
       - name: Chaquopy build python
         run: echo "CHAQUOPY_BUILD_PYTHON=$(command -v python3.11)" >> "$GITHUB_ENV"
+      - name: Restore Android native build cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            TMessagesProj/.cxx
+            TMessagesProj/build/intermediates/cxx
+            TMessagesProj/build/intermediates/ndkBuild
+          key: ${{ runner.os }}-android-native-${{ env.BASE_COMMIT }}-${{ github.sha }}
+          restore-keys: |
+            ${{ runner.os }}-android-native-${{ env.BASE_COMMIT }}-
       - name: Release APK (signed, arm64)
         working-directory: ${{ runner.temp }}/base
         run: |
           set -o pipefail
           NATIVE_TARGET=arm64-v8a ./gradlew :TMessagesProj:assembleRelease \
-            --no-daemon --stacktrace --warning-mode=all --build-cache 2>&1 \
+            --no-daemon --stacktrace --warning-mode=all --build-cache --parallel --max-workers=4 2>&1 \
             | tee "$RUNNER_TEMP/gradle.log"
+      - name: Save Android native build cache
+        if: always()
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            TMessagesProj/.cxx
+            TMessagesProj/build/intermediates/cxx
+            TMessagesProj/build/intermediates/ndkBuild
+          key: ${{ runner.os }}-android-native-${{ env.BASE_COMMIT }}-${{ github.sha }}
       - name: Warning report
         if: always()
         run: |
