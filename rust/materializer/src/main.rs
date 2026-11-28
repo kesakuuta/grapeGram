@@ -1198,6 +1198,26 @@ fn run() -> Result<(), String> {
     )?;
     write_file(&badge_controller_path, &badge_controller)?;
 
+    let locale_utils_path = proj.join("src/main/java/com/exteragram/messenger/utils/text/LocaleUtils.java");
+    let mut locale_utils = read_file(&locale_utils_path)?;
+    locale_utils = patch_once(
+        &locale_utils,
+        "            return \"exteraless\";",
+        "            return \"grapeGram\";",
+        "LocaleUtils fallback app branding",
+    )?;
+    write_file(&locale_utils_path, &locale_utils)?;
+
+    let chats_path = proj.join("src/main/java/app/exteraless/settings/OpenExteraChatsActivity.java");
+    let mut chats = read_file(&chats_path)?;
+    chats = patch_once(
+        &chats,
+        "cell.setSubtitle(\"Cherrygram · exteraGram · exteraless\");",
+        "cell.setSubtitle(\"Персонализация и функции клиента grapeGram\");",
+        "remove inherited app names from chat settings icon row",
+    )?;
+    write_file(&chats_path, &chats)?;
+
     let notification_path = proj.join("src/main/java/org/telegram/messenger/NotificationsService.java");
     let mut notification = read_file(&notification_path)?;
     notification = patch_once(
