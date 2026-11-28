@@ -680,8 +680,13 @@ fn run() -> Result<(), String> {
     let mut app_icons = read_file(&app_icons_path)?;
     app_icons = patch_once(
         &app_icons,
-        "        for (LauncherIcon icon : LauncherIcon.values()) {\\n            if (!icon.premium || !blocked || LauncherIconController.isEnabled(icon)) {",
-        "        for (LauncherIcon icon : LauncherIcon.values()) {\\n            if (icon == LauncherIcon.EXTERALESS) {\\n                continue;\\n            }\\n            if (!icon.premium || !blocked || LauncherIconController.isEnabled(icon)) {",
+        r#"        for (LauncherIcon icon : LauncherIcon.values()) {
+            if (!icon.premium || !blocked || LauncherIconController.isEnabled(icon)) {"#,
+        r#"        for (LauncherIcon icon : LauncherIcon.values()) {
+            if (icon == LauncherIcon.EXTERALESS) {
+                continue;
+            }
+            if (!icon.premium || !blocked || LauncherIconController.isEnabled(icon)) {"#,
         "hide upstream Exteraless icon from grapeGram picker",
     )?;
     app_icons = patch_once(
@@ -1042,7 +1047,10 @@ fn run() -> Result<(), String> {
     app = patch_once(
         &app,
         "        NekoConfig.init();",
-        "        NekoConfig.init();\\n        if (\\"exteraless\\".equals(NekoConfig.customSavePath.String())) {\\n            NekoConfig.customSavePath.setConfigString(\\"grapeGram\\");\\n        }",
+        r#"        NekoConfig.init();
+        if ("exteraless".equals(NekoConfig.customSavePath.String())) {
+            NekoConfig.customSavePath.setConfigString("grapeGram");
+        }"#,
         "migrate default saved files folder to grapeGram",
     )?;
     app = patch_once(&app,
