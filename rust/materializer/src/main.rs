@@ -522,6 +522,77 @@ fn run() -> Result<(), String> {
     )?;
     write_file(&other_path, &other)?;
 
+    let location_path = proj.join("src/main/java/org/telegram/ui/LocationActivity.java");
+    let mut location = read_file(&location_path)?;
+    location = patch_once(
+        &location,
+        r#"    private final static int get_directions = 6;"#,
+        r#"    private final static int get_directions = 6;
+    private final static int choose_offline_map = 7;
+    private final static int REQUEST_OFFLINE_MAP = 7137;"#,
+        "offline map picker ids",
+    )?;
+    location = patch_once(
+        &location,
+        r#"                } else if (id == share_live_location) {"#,
+        r#"                } else if (id == choose_offline_map) {
+                    Intent picker = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                    picker.addCategory(Intent.CATEGORY_OPENABLE);
+                    picker.setType("*/*");
+                    getParentActivity().startActivityForResult(picker, REQUEST_OFFLINE_MAP);
+                } else if (id == share_live_location) {"#,
+        "offline map picker menu action",
+    )?;
+    location = patch_once(
+        &location,
+        r#"            mapTypeButton.addSubItem(map_list_menu_map, R.drawable.msg_map, "Standard OSM");
+            mapTypeButton.addSubItem(map_list_menu_satellite, R.drawable.msg_map, "Wikimedia");
+            mapTypeButton.addSubItem(map_list_menu_hybrid, R.drawable.msg_map, "Carto Dark");"#,
+        r#"            mapTypeButton.addSubItem(map_list_menu_map, R.drawable.msg_map, "Mapsforge / OSM");
+            mapTypeButton.addSubItem(choose_offline_map, R.drawable.msg_download, "Импорт офлайн-карты (.map)");"#,
+        "Mapsforge map menu and offline import",
+    )?;
+    if !location.contains("public void onActivityResultFragment(int requestCode, int resultCode, Intent data)") {
+        let end = location.rfind('}').ok_or("LocationActivity final brace")?;
+        location.insert_str(end, r#"
+    @Override
+    public void onActivityResultFragment(int requestCode, int resultCode, Intent data) {
+        super.onActivityResultFragment(requestCode, resultCode, data);
+        if (requestCode != REQUEST_OFFLINE_MAP || resultCode != Activity.RESULT_OK
+                || data == null || data.getData() == null || getParentActivity() == null) {
+            return;
+        }
+        try {
+            java.io.File mapsDir = new java.io.File(ApplicationLoader.applicationContext.getFilesDir(), "maps");
+            if (!mapsDir.exists() && !mapsDir.mkdirs()) {
+                throw new java.io.IOException("Не удалось создать папку карт");
+            }
+            java.io.File target = new java.io.File(mapsDir, "selected.map");
+            try (java.io.InputStream input = getParentActivity().getContentResolver().openInputStream(data.getData());
+                 java.io.OutputStream output = new java.io.FileOutputStream(target)) {
+                if (input == null) {
+                    throw new java.io.IOException("Не удалось открыть файл карты");
+                }
+                byte[] buffer = new byte[64 * 1024];
+                int count;
+                while ((count = input.read(buffer)) != -1) {
+                    output.write(buffer, 0, count);
+                }
+                output.flush();
+            }
+            if (mapView instanceof OSMDroidMapsProvider.OSMDroidMapView) {
+                ((OSMDroidMapsProvider.OSMDroidMapView) mapView).reloadMaps();
+            }
+            android.widget.Toast.makeText(getParentActivity(), "Офлайн-карта Mapsforge подключена", android.widget.Toast.LENGTH_LONG).show();
+        } catch (Exception e) {
+            FileLog.e(e);
+            android.widget.Toast.makeText(getParentActivity(), "Не удалось загрузить карту: " + e.getMessage(), android.widget.Toast.LENGTH_LONG).show();
+        }
+    }
+"#);
+    }
+    write_file(&location_path, &location)?;
+
     let chats_path = proj.join("src/main/java/app/exteraless/settings/OpenExteraChatsActivity.java");
     let mut chats = read_file(&chats_path)?;
     chats = patch_once(
