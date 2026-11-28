@@ -154,9 +154,9 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: |
-            TMessagesProj/.cxx
-            TMessagesProj/build/intermediates/cxx
-            TMessagesProj/build/intermediates/ndkBuild
+            ${{ runner.temp }}/base/TMessagesProj/.cxx
+            ${{ runner.temp }}/base/TMessagesProj/build/intermediates/cxx
+            ${{ runner.temp }}/base/TMessagesProj/build/intermediates/ndkBuild
           key: ${{ runner.os }}-android-native-${{ env.BASE_COMMIT }}-${{ github.sha }}
           restore-keys: |
             ${{ runner.os }}-android-native-${{ env.BASE_COMMIT }}-
@@ -172,9 +172,9 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: |
-            TMessagesProj/.cxx
-            TMessagesProj/build/intermediates/cxx
-            TMessagesProj/build/intermediates/ndkBuild
+            ${{ runner.temp }}/base/TMessagesProj/.cxx
+            ${{ runner.temp }}/base/TMessagesProj/build/intermediates/cxx
+            ${{ runner.temp }}/base/TMessagesProj/build/intermediates/ndkBuild
           key: ${{ runner.os }}-android-native-${{ env.BASE_COMMIT }}-${{ github.sha }}
       - name: Warning report
         if: always()
