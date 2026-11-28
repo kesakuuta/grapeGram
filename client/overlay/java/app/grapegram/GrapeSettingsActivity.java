@@ -56,7 +56,6 @@ public class GrapeSettingsActivity extends BaseFragment {
     private static final int ID_GENERAL = 8;
     private static final int ID_OTHER = 9;
     private static final int ID_CLOUD = 10;
-    private static final int ID_CHANNEL = 11;
     private static final int ID_SOURCE = 12;
     private static final int ID_ICONS_DESIGN = 13;
     private static final int ID_DESIGN_STUDIO = 14;
@@ -182,8 +181,6 @@ public class GrapeSettingsActivity extends BaseFragment {
         items.add(UItem.asShadow(null));
 
         items.add(UItem.asHeader("Ссылки"));
-        items.add(row(ID_CHANNEL, IconBackgroundColors.BLUE, R.drawable.msg_bot,
-                "Канал grapeGram", "@grapeGram"));
         items.add(row(ID_SOURCE, IconBackgroundColors.GRAY, R.drawable.settings_account,
                 "Исходный код", "GitHub"));
         items.add(UItem.asShadow(null));
@@ -230,9 +227,6 @@ public class GrapeSettingsActivity extends BaseFragment {
                 break;
             case ID_CREDITS:
                 presentFragment(new GrapeCreditsActivity());
-                break;
-            case ID_CHANNEL:
-                Browser.openUrl(getParentActivity(), "https://t.me/grapeGram");
                 break;
             case ID_SOURCE:
                 Browser.openUrl(getParentActivity(), "https://github.com/kesakuuta/grapeGram");
