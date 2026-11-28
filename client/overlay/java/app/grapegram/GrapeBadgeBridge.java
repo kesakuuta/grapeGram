@@ -64,7 +64,8 @@ public final class GrapeBadgeBridge {
             try {
                 long id = Long.parseLong(previousId);
                 BadgeInfo existing = BadgesController.INSTANCE.getApiBadgeSource().getInfo(id);
-                if (existing != null && isGrapeGramDocument(existing.getBadge().getDocumentId())) {
+                if (existing != null && (isGrapeGramDocument(existing.getBadge().getDocumentId())
+                        || (existing.getBadge().getText() != null && existing.getBadge().getText().contains("поддержал разработку grapeGram")))) {
                     BadgesController.INSTANCE.getApiBadgeSource().put(id, null);
                 }
             } catch (RuntimeException ignored) {
@@ -114,8 +115,9 @@ public final class GrapeBadgeBridge {
     }
 
     private static boolean isKnownBadge(String badge) {
-        return "grapegram".equals(badge) || "founder".equals(badge)
-                || "developer".equals(badge) || "contributor".equals(badge);
+        return "grapegram".equals(badge) || "founder".equals(badge) || "owner".equals(badge)
+                || "owners_badge".equals(badge) || "developer".equals(badge)
+                || "contributor".equals(badge) || "supporter".equals(badge);
     }
 
     private static boolean isGrapeGramDocument(long documentId) {
@@ -124,15 +126,8 @@ public final class GrapeBadgeBridge {
     }
 
     private static long documentId(String badge) {
-        if ("founder".equals(badge)) {
-            return FOUNDER;
-        }
-        if ("developer".equals(badge)) {
-            return DEVELOPER;
-        }
-        if ("contributor".equals(badge)) {
-            return CONTRIBUTOR;
-        }
-        return GRAPEGRAM;
+        // Badge art is rendered from grapeGram's bundled drawable, not borrowed
+        // animated-emoji document IDs from another client.
+        return 0L;
     }
 }

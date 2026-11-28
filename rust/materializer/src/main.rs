@@ -613,6 +613,37 @@ fn run() -> Result<(), String> {
     )?;
     write_file(&profile_path, &profile)?;
 
+    profile = patch_once(
+        &profile,
+        "    private AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable badgeDrawable;",
+        "    private android.graphics.drawable.Drawable badgeDrawable;",
+        "use local grape icon in profile instead of чужой custom emoji",
+    )?;
+    profile = patch_once(
+        &profile,
+        "        badgeDrawable = new AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable(nameTextView, AndroidUtilities.dp(24), AnimatedEmojiDrawable.CACHE_TYPE_KEYBOARD);",
+        "        badgeDrawable = nameTextView.getContext().getDrawable(R.drawable.grape_icon_original);\n            if (badgeDrawable != null) badgeDrawable.setBounds(0, 0, AndroidUtilities.dp(20), AndroidUtilities.dp(20));",
+        "profile local grape badge drawable",
+    )?;
+    profile = profile.replace(
+        "        if (fragmentViewAttached) {\n                badgeDrawable.attach();\n            }\n",
+        "",
+    );
+    profile = profile.replace("        badgeDrawable.set(badge.getDocumentId(), animated);\n        badgeDrawable.setParticles(true, animated);\n", "");
+    profile = profile.replace(
+        "        if (badgeDrawable != null) {\n            badgeDrawable.setColor(ColorUtils.blendARGB(ColorUtils.blendARGB(fromColor, 0x99ffffff, progress), getThemedColor(Theme.key_player_actionBarTitle), mediaHeaderAnimationProgress));\n        }\n",
+        "",
+    );
+    profile = profile.replace(
+        "                if (badgeDrawable != null) {\n                    badgeDrawable.attach();\n                }\n",
+        "",
+    );
+    profile = profile.replace(
+        "                if (badgeDrawable != null) {\n                    badgeDrawable.detach();\n                }\n",
+        "",
+    );
+    write_file(&profile_path, &profile)?;
+
     // Surface verified grapeGram badges in Telegram's reusable dialog/member rows.
     let user_cell_path = proj.join("src/main/java/org/telegram/ui/Cells/UserCell.java");
     let mut user_cell = read_file(&user_cell_path)?;
@@ -658,6 +689,26 @@ fn run() -> Result<(), String> {
         "        emojiStatus.detach();\n        botVerification.detach();\n        grapeBadge.detach();\n        NotificationCenter.getInstance(currentAccount).removeObserver(this, NotificationCenter.updateInterfaces);\n",
         "UserCell badge detach",
     )?;
+    write_file(&user_cell_path, &user_cell)?;
+
+    user_cell = patch_once(
+        &user_cell,
+        "    private final AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable grapeBadge;",
+        "    private final android.graphics.drawable.Drawable grapeBadge;",
+        "UserCell local grape badge field",
+    )?;
+    user_cell = patch_once(
+        &user_cell,
+        "        grapeBadge = new AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable(nameTextView, dp(20));",
+        "        grapeBadge = context.getDrawable(R.drawable.grape_icon_original);\n        if (grapeBadge != null) grapeBadge.setBounds(0, 0, dp(18), dp(18));",
+        "UserCell local grape badge drawable",
+    )?;
+    user_cell = user_cell.replace(
+        "            grapeBadge.set(grapeBadgeInfo.getDocumentId(), false);\n            grapeBadge.setColor(Theme.getColor(Theme.key_chats_verifiedBackground, resourcesProvider));\n            grapeBadge.setParticles(true, false);\n",
+        "",
+    );
+    user_cell = user_cell.replace("        grapeBadge.attach();\n", "");
+    user_cell = user_cell.replace("        grapeBadge.detach();\n", "");
     write_file(&user_cell_path, &user_cell)?;
 
     // Surface the same signed badge in the one-to-one/group chat action-bar title.
@@ -724,6 +775,28 @@ fn run() -> Result<(), String> {
         "chat header badge refresh",
     )?;
     write_file(&chat_header_path, &chat_header)?;
+
+    chat_header = patch_once(
+        &chat_header,
+        "    private final AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable grapeBadgeDrawable;",
+        "    private final android.graphics.drawable.Drawable grapeBadgeDrawable;",
+        "chat header local grape badge field",
+    )?;
+    chat_header = patch_once(
+        &chat_header,
+        "        grapeBadgeDrawable = new AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable(titleTextView, dp(24));",
+        "        grapeBadgeDrawable = titleTextView.getContext().getDrawable(R.drawable.grape_icon_original);\n        if (grapeBadgeDrawable != null) grapeBadgeDrawable.setBounds(0, 0, dp(20), dp(20));",
+        "chat header local grape badge drawable",
+    )?;
+    chat_header = chat_header.replace(
+        "            grapeBadgeDrawable.set(grapeBadgeInfo.getDocumentId(), animated);\n            grapeBadgeDrawable.setColor(getThemedColor(Theme.key_profile_verifiedBackground));\n            grapeBadgeDrawable.setParticles(true, animated);\n",
+        "",
+    );
+    chat_header = chat_header.replace("        grapeBadgeDrawable.attach();\n", "");
+    chat_header = chat_header.replace("        grapeBadgeDrawable.detach();\n", "");
+    write_file(&chat_header_path, &chat_header)?;
+
+
 
     let nox = "NOX(\"NoxIcon\", R.mipmap.icon_2_background_sa, R.mipmap.icon_foreground_sa, R.string.AppIconNox);";
     let enum_replacement = format!(
@@ -1108,6 +1181,16 @@ fn run() -> Result<(), String> {
 "#);
     }
     write_file(&plugins_path, &plugins)?;
+
+    let badge_controller_path = proj.join("src/main/java/com/exteragram/messenger/badges/BadgesController.java");
+    let mut badge_controller = read_file(&badge_controller_path)?;
+    badge_controller = patch_once(
+        &badge_controller,
+        "        factory.createEmojiBulletin(AnimatedEmojiDrawable.findDocument(account, badge.getDocumentId()), text)\n                .wrapContent()\n                .show();",
+        "        android.graphics.drawable.Drawable grapeIcon = ApplicationLoader.applicationContext.getDrawable(R.drawable.grape_icon_original);\n        factory.createSimpleBulletin(grapeIcon, text).show();",
+        "use grape icon in badge bulletin",
+    )?;
+    write_file(&badge_controller_path, &badge_controller)?;
 
     let notification_path = proj.join("src/main/java/org/telegram/messenger/NotificationsService.java");
     let mut notification = read_file(&notification_path)?;
