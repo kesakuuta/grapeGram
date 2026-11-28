@@ -628,7 +628,7 @@ fn run() -> Result<(), String> {
     profile = patch_once(
         &profile,
         "        badgeDrawable = new AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable(nameTextView, AndroidUtilities.dp(24), AnimatedEmojiDrawable.CACHE_TYPE_KEYBOARD);",
-        "        badgeDrawable = nameTextView.getContext().getDrawable(R.drawable.grape_icon_original);\n            if (badgeDrawable != null) badgeDrawable.setBounds(0, 0, AndroidUtilities.dp(20), AndroidUtilities.dp(20));",
+        "        badgeDrawable = nameTextView.getContext().getDrawable(R.drawable.grape_badge);\n            if (badgeDrawable != null) {\n                badgeDrawable.setBounds(0, 0, AndroidUtilities.dp(20), AndroidUtilities.dp(20));\n                badgeDrawable.setTint(getThemedColor(Theme.key_profile_verifiedBackground));\n            }",
         "profile local grape badge drawable",
     )?;
     profile = profile.replace(
@@ -708,7 +708,7 @@ fn run() -> Result<(), String> {
     user_cell = patch_once(
         &user_cell,
         "        grapeBadge = new AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable(nameTextView, dp(20));",
-        "        grapeBadge = context.getDrawable(R.drawable.grape_icon_original);\n        if (grapeBadge != null) grapeBadge.setBounds(0, 0, dp(18), dp(18));",
+        "        grapeBadge = context.getDrawable(R.drawable.grape_badge);\n        if (grapeBadge != null) {\n            grapeBadge.setBounds(0, 0, dp(18), dp(18));\n            grapeBadge.setTint(Theme.getColor(Theme.key_chats_verifiedBackground, resourcesProvider));\n        }",
         "UserCell local grape badge drawable",
     )?;
     user_cell = user_cell.replace(
@@ -793,7 +793,7 @@ fn run() -> Result<(), String> {
     chat_header = patch_once(
         &chat_header,
         "        grapeBadgeDrawable = new AnimatedEmojiDrawable.SwapAnimatedEmojiDrawable(titleTextView, dp(24));",
-        "        grapeBadgeDrawable = titleTextView.getContext().getDrawable(R.drawable.grape_icon_original);\n        if (grapeBadgeDrawable != null) grapeBadgeDrawable.setBounds(0, 0, dp(20), dp(20));",
+        "        grapeBadgeDrawable = titleTextView.getContext().getDrawable(R.drawable.grape_badge);\n        if (grapeBadgeDrawable != null) {\n            grapeBadgeDrawable.setBounds(0, 0, dp(20), dp(20));\n            grapeBadgeDrawable.setTint(getThemedColor(Theme.key_profile_verifiedBackground));\n        }",
         "chat header local grape badge drawable",
     )?;
     chat_header = chat_header.replace(
@@ -1402,6 +1402,14 @@ public final class NekoLocationSource {
     expect_count(&chats, "appIconRow = addRow(\"appIcon\");", 1, "verify chats icon row")?;
     expect_count(&chats, "position == appIconRow", 3, "verify chats icon click, view type and binding")?;
     expect_count(&chats, "Иконка приложения", 1, "verify chats icon label")?;
+    let profile = read_file(&proj.join("src/main/java/org/telegram/ui/ProfileActivity.java"))?;
+    expect_count(&profile, "R.drawable.grape_badge", 1, "verify profile grape badge drawable")?;
+    let user_cell = read_file(&proj.join("src/main/java/org/telegram/ui/Cells/UserCell.java"))?;
+    expect_count(&user_cell, "R.drawable.grape_badge", 1, "verify list grape badge drawable")?;
+    let chat_header = read_file(&proj.join("src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java"))?;
+    expect_count(&chat_header, "R.drawable.grape_badge", 1, "verify chat header grape badge drawable")?;
+    let notifications = read_file(&proj.join("src/main/java/org/telegram/messenger/NotificationsService.java"))?;
+    expect_count(&notifications, "setSmallIcon(R.drawable.grape_notification)", 1, "verify grape notification icon")?;
     let launcher = read_file(&launcher_path)?;
     expect_count(&launcher, "GRAPE_ORIGINAL", 3, "verify launcher enum")?;
     let props = read_file(&props_path)?;
