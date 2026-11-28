@@ -261,7 +261,7 @@ public class GrapeCreditsActivity extends BaseNekoSettingsActivity {
         }
 
         @Override
-        public RecyclerListView.Holder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+        public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
             if (viewType == TYPE_GRAPE_HERO) {
                 return new RecyclerListView.Holder(createHeroView(mContext));
             }
