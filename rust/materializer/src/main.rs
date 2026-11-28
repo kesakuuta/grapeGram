@@ -1173,7 +1173,7 @@ fn run() -> Result<(), String> {
     neko_chats = patch_once(
         &neko_chats,
         "                } else if (position == cellGroup.rows.indexOf(doubleTapActionOutRow)) {\n                    textCell.setTextAndValue(getString(R.string.DoubleTapOutgoing), DoubleTap.doubleTapActionMap.get(NaConfig.INSTANCE.getDoubleTapActionOut().Int()), true);",
-        "                } else if (position == cellGroup.rows.indexOf(doubleTapActionOutRow)) {\n                    textCell.setTextAndValue(getString(R.string.DoubleTapOutgoing), DoubleTap.doubleTapActionMap.get(NaConfig.INSTANCE.getDoubleTapActionOut().Int()), true);\n                } else if (position == cellGroup.rows.indexOf(appIconRow)) {\n                    textCell.setTextAndValue(\"Иконка приложения\", AppIcons.title(AppIcons.current()), true);",
+        "                } else if (position == cellGroup.rows.indexOf(doubleTapActionOutRow)) {\n                    textCell.setTextAndValue(getString(R.string.DoubleTapOutgoing), DoubleTap.doubleTapActionMap.get(NaConfig.INSTANCE.getDoubleTapActionOut().Int()), true);\n                } else if (position == cellGroup.rows.indexOf(appIconRow)) {\n                    textCell.setTextAndValue(getString(R.string.AppIcon), AppIcons.title(AppIcons.current()), true);",
         "native chat settings app icon bind",
     )?;
     if !neko_chats.contains("public void onResume() {\n        super.onResume();\n        if (listAdapter != null) {\n            listAdapter.notifyItemChanged(cellGroup.rows.indexOf(appIconRow));\n        }\n    }") {
