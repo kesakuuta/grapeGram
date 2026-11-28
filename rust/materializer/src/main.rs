@@ -143,7 +143,13 @@ fn patch_once(text: &str, anchor: &str, replacement: &str, what: &str) -> Result
 
 fn patch_bouncycastle_dependencies(build: &str) -> Result<String, String> {
     let replacement = "configurations.configureEach {\n    resolutionStrategy.dependencySubstitution {\n        substitute(module('org.bouncycastle:bcprov-jdk15to18')).using(module('org.bouncycastle:bcprov-jdk18on:1.83'))\n    }\n}\n\ndependencies {\n    implementation 'org.bouncycastle:bcprov-jdk18on:1.83'\n";
-    patch_once(build, "dependencies {\n", replacement, "Bouncy Castle dependency substitution")
+    let patched = patch_once(build, "dependencies {\n", replacement, "Bouncy Castle dependency substitution")?;
+    patch_once(
+        &patched,
+        "    implementation 'org.osmdroid:osmdroid-android:6.1.20'\n",
+        "    implementation('org.osmdroid:osmdroid-android:6.1.20') {\n        // osmdroid pulls the plain JAR; the app already uses the Android AAR.\n        exclude group: 'com.caverock', module: 'androidsvg'\n    }\n",
+        "avoid duplicate AndroidSVG classes",
+    )
 }
 
 /// Replaces the old app name inside `<string>` text nodes only, so resource names
@@ -1447,11 +1453,12 @@ mod tests {
 
     #[test]
     fn bouncycastle_dependency_is_substituted_and_added_once() {
-        let input = "plugins {}\ndependencies {\n}\n";
+        let input = "plugins {}\ndependencies {\n    implementation 'org.osmdroid:osmdroid-android:6.1.20'\n}\n";
         let output = patch_bouncycastle_dependencies(input).unwrap();
         assert_eq!(output.matches("implementation 'org.bouncycastle:bcprov-jdk18on:1.83'").count(), 1);
         assert_eq!(output.matches("substitute(module('org.bouncycastle:bcprov-jdk15to18'))").count(), 1);
         assert!(output.contains("using(module('org.bouncycastle:bcprov-jdk18on:1.83'))"));
+        assert!(output.contains("exclude group: 'com.caverock', module: 'androidsvg'"));
     }
 
     #[test]
