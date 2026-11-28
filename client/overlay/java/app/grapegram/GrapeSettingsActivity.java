@@ -2,7 +2,11 @@ package app.grapegram;
 
 import android.content.Context;
 import android.view.View;
+import android.view.Gravity;
+import android.graphics.drawable.GradientDrawable;
 import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import org.telegram.messenger.AndroidUtilities;
@@ -70,11 +74,30 @@ public class GrapeSettingsActivity extends BaseFragment {
         FrameLayout contentView = new FrameLayout(context);
         contentView.setBackgroundColor(getThemedColor(Theme.key_windowBackgroundGray));
 
+        LinearLayout hero = new LinearLayout(context);
+        hero.setOrientation(LinearLayout.VERTICAL);
+        hero.setPadding(AndroidUtilities.dp(18), AndroidUtilities.dp(14), AndroidUtilities.dp(18), AndroidUtilities.dp(14));
+        GradientDrawable heroBackground = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{0xFF402078, 0xFF7040C8, 0xFFAA4B9A});
+        heroBackground.setCornerRadius(AndroidUtilities.dp(22));
+        hero.setBackground(heroBackground);
+        TextView heroTitle = new TextView(context);
+        heroTitle.setText("grapeGram");
+        heroTitle.setTextColor(0xFFFFFFFF);
+        heroTitle.setTextSize(23);
+        heroTitle.setTypeface(AndroidUtilities.bold());
+        TextView heroSubtitle = new TextView(context);
+        heroSubtitle.setText("Настройки клиента  ·  " + GrapeConfig.VERSION);
+        heroSubtitle.setTextColor(0xDFFFFFFF);
+        heroSubtitle.setTextSize(13);
+        hero.addView(heroTitle, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
+        hero.addView(heroSubtitle, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, 0, 4, 0, 0));
+        contentView.addView(hero, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 92, Gravity.TOP, 16, 12, 16, 0));
+
         listView = new UniversalRecyclerView(this, this::fillItems, this::onClick, null);
         listView.setSections();
         listView.adapter.setApplyBackground(false);
         listView.setSectionsDrawBackground(true);
-        contentView.addView(listView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT));
+        contentView.addView(listView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.TOP, 0, 116, 0, 0));
         actionBar.setAdaptiveBackground(listView);
 
         fragmentView = contentView;
@@ -82,7 +105,7 @@ public class GrapeSettingsActivity extends BaseFragment {
     }
 
     private void fillItems(ArrayList<UItem> items, UniversalAdapter adapter) {
-        items.add(UItem.asHeader("grapeGram " + GrapeConfig.VERSION));
+        items.add(UItem.asHeader("Разделы"));
         items.add(UItem.asShadow(null));
 
         items.add(UItem.asHeader("Внешний вид"));
