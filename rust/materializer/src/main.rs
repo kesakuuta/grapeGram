@@ -842,6 +842,23 @@ fn run() -> Result<(), String> {
     write_file(&app_icons_path, &app_icons)?;
 
     let mut m = disable_alias(&manifest_before, "org.telegram.messenger.ExteralessIcon")?;
+    m = m.replace(
+        r#"        <package android:name="com.google.android.apps.maps"/>
+"#,
+        "",
+    );
+    m = m.replace(
+        r#"        <uses-library android:name="com.google.android.maps" android:required="false"/>
+"#,
+        "",
+    );
+    m = patch_once(
+        &m,
+        r#"        <meta-data android:name="com.google.android.geo.API_KEY" android:value="${MAPS_API_KEY}" />"#,
+        "",
+        "remove Google Maps API key metadata",
+    )?;
+
     let aliases = ICONS
         .iter()
         .map(|(key, _)| alias_template(key, &format!("@drawable/grape_icon_{}", key), *key == "original"))
@@ -1001,6 +1018,12 @@ fn run() -> Result<(), String> {
     )?;
     build = patch_once(&build, "            version '3.11'", "            version = '3.11'", "chaquopy version assignment")?;
     build = patch_once(&build, "        aidl true", "        aidl = true", "aidl assignment")?;
+    build = patch_once(
+        &build,
+        r#"        manifestPlaceholders += [MAPS_API_KEY: mapsKey, GLYPH_API_KEY: glyphKey]"#,
+        r#"        manifestPlaceholders += [GLYPH_API_KEY: glyphKey]"#,
+        "remove unused Google Maps API placeholder",
+    )?;
     build = patch_once(
         &build,
         "                arguments '-DANDROID_STL=c++_static', '-DANDROID_PLATFORM=android-27', '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON'",
