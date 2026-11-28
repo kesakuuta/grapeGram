@@ -27,7 +27,6 @@ import org.telegram.ui.SettingsActivity.SettingCell;
 
 import java.util.ArrayList;
 
-import app.grapegram.GrapeBadgeBridge;
 
 import app.exteraless.ai.ui.AiSettingsActivity;
 import app.exteraless.plugins.ui.PluginsActivity;
