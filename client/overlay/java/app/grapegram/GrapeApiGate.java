@@ -76,7 +76,7 @@ public final class GrapeApiGate {
                     } catch (NumberFormatException e) {
                         id = 0;
                     }
-                    if (id == 0 || hash.length() != 32) {
+                    if (id <= 0 || !hash.matches("[0-9a-fA-F]{32}")) {
                         Toast.makeText(context, "Нужны api_id (число) и api_hash (32 символа)",
                                 Toast.LENGTH_LONG).show();
                         shown = false;
@@ -89,7 +89,19 @@ public final class GrapeApiGate {
                     NekoXConfig.customApi = NekoXConfig.API_TYPE_CUSTOM;
                     NekoXConfig.customAppId = id;
                     NekoXConfig.customAppHash = hash;
-                    NekoXConfig.saveCustomApi();
+                    // Commit synchronously: the following rebirth kills this process.
+                    // SharedPreferences.apply() is asynchronous and could lose the
+                    // credentials if the process exits before the disk write finishes.
+                    boolean saved = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                            .putInt("custom_api", NekoXConfig.API_TYPE_CUSTOM)
+                            .putInt("custom_app_id", id)
+                            .putString("custom_app_hash", hash)
+                            .commit();
+                    if (!saved) {
+                        Toast.makeText(context, "Не удалось сохранить API-ключи", Toast.LENGTH_LONG).show();
+                        shown = false;
+                        return;
+                    }
                     AndroidUtil.setPushService(false);
                     PushListenerController.reconcilePushRegistration();
                     AppRestartHelper.triggerRebirth(context, new Intent(context, LaunchActivity.class));

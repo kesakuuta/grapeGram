@@ -630,6 +630,8 @@ fn run() -> Result<(), String> {
         "",
     );
     profile = profile.replace("        badgeDrawable.set(badge.getDocumentId(), animated);\n        badgeDrawable.setParticles(true, animated);\n", "");
+    profile = profile.replace("badgeDrawable.attach();", "");
+    profile = profile.replace("badgeDrawable.detach();", "");
     profile = profile.replace(
         "        if (badgeDrawable != null) {\n            badgeDrawable.setColor(ColorUtils.blendARGB(ColorUtils.blendARGB(fromColor, 0x99ffffff, progress), getThemedColor(Theme.key_player_actionBarTitle), mediaHeaderAnimationProgress));\n        }\n",
         "",
@@ -1248,6 +1250,12 @@ fn run() -> Result<(), String> {
         "            return \"exteraless\";",
         "            return \"grapeGram\";",
         "LocaleUtils fallback app branding",
+    )?;
+    locale_utils = patch_once(
+        &locale_utils,
+        "            return ApplicationLoader.applicationContext.getString(R.string.OpenExtera);",
+        "            return \"grapeGram\";",
+        "LocaleUtils default app branding",
     )?;
     write_file(&locale_utils_path, &locale_utils)?;
 
