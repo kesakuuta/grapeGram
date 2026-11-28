@@ -13,16 +13,9 @@ import android.widget.Toast;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.BuildConfig;
-import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.R;
-import org.telegram.messenger.MessagesController;
-import org.telegram.messenger.UserConfig;
-import org.telegram.messenger.UserObject;
-import org.telegram.tgnet.TLRPC;
-import org.telegram.messenger.Utilities;
 import org.telegram.messenger.browser.Browser;
 import org.telegram.ui.ActionBar.ActionBar;
-import org.telegram.ui.ActionBar.AlertDialog;
 import org.telegram.ui.ActionBar.BaseFragment;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Components.IconBackgroundColors;
@@ -211,63 +204,6 @@ public class GrapeSettingsActivity extends BaseFragment {
             default:
                 break;
         }
-    }
-
-    private void showBadges() {
-        final Context context = getParentActivity();
-        if (context == null) {
-            return;
-        }
-        final AlertDialog progress = new AlertDialog(context, AlertDialog.ALERT_TYPE_SPINNER);
-        progress.setCanCancel(true);
-        progress.show();
-        Utilities.globalQueue.postRunnable(() -> {
-            final GrapeBadges.Result result = GrapeBadges.load(context.getApplicationContext(), true);
-            AndroidUtilities.runOnUIThread(() -> {
-                try {
-                    progress.dismiss();
-                } catch (Throwable ignored) {
-                }
-                if (!result.ok) {
-                    toast("Бейджи: " + result.error);
-                    return;
-                }
-                GrapeBadgeBridge.syncCachedAsync(context.getApplicationContext());
-                StringBuilder sb = new StringBuilder();
-                for (GrapeBadges.Entry e : result.entries) {
-                    if (!e.enabled) {
-                        continue;
-                    }
-                    String displayName = "Участник grapeGram";
-                    try {
-                        long userId = Long.parseLong(e.userId);
-                        TLRPC.User user = MessagesController.getInstance(UserConfig.selectedAccount).getUser(userId);
-                        if (user != null) {
-                            displayName = UserObject.getUserName(user);
-                        }
-                    } catch (RuntimeException ignored) {
-                        // Never expose raw Telegram IDs in the public-facing badge screen.
-                    }
-                    String role;
-                    switch (e.badge) {
-                        case "founder": case "owner": case "owners_badge": role = "Основатель grapeGram"; break;
-                        case "developer": role = "Разработчик grapeGram"; break;
-                        case "contributor": role = "Участник команды grapeGram"; break;
-                        default: role = "Поддержал разработку grapeGram"; break;
-                    }
-                    sb.append("🍇  ").append(displayName).append('\n')
-                            .append(role).append("\n\n");
-                }
-                if (sb.length() == 0) {
-                    sb.append("Пока никому не выданы");
-                }
-                new AlertDialog.Builder(context)
-                        .setTitle("Бейджи · v" + result.version)
-                        .setMessage(sb.toString().trim())
-                        .setPositiveButton(LocaleController.getString(R.string.OK), null)
-                        .show();
-            });
-        });
     }
 
     private void toast(String text) {
