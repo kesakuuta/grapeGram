@@ -1309,6 +1309,17 @@ fn run() -> Result<(), String> {
     updater = updater.replace(".header(\"User-Agent\", \"exteraless\")", ".header(\"User-Agent\", \"grapeGram\")");
     write_file(&updater_path, &updater)?;
 
+    // Use the grapeGram monochrome mark in the actual update-install dialog.
+    let update_sheet_path = proj.join("src/main/java/app/exteraless/updater/UpdateSheet.java");
+    let mut update_sheet = read_file(&update_sheet_path)?;
+    update_sheet = patch_once(
+        &update_sheet,
+        "icon.setImageResource(R.drawable.msg_download);",
+        "icon.setImageResource(R.drawable.grape_notification);",
+        "update dialog grapeGram icon",
+    )?;
+    write_file(&update_sheet_path, &update_sheet)?;
+
     let updater_sheet_path = proj.join("src/main/java/app/exteraless/updater/UpdaterSheet.java");
     let mut updater_sheet = read_file(&updater_sheet_path)?;
     updater_sheet = patch_once(
@@ -1488,6 +1499,9 @@ public final class NekoLocationSource {
     expect_count(&updater, "exteraless/exteraless", 0, "verify updater does not target ExteraLess releases")?;
     let updater_sheet = read_file(&updater_sheet_path)?;
     expect_count(&updater_sheet, "R.drawable.grape_icon_original", 1, "verify updater grapeGram logo")?;
+    let update_sheet = read_file(&update_sheet_path)?;
+    expect_count(&update_sheet, "R.drawable.grape_notification", 1, "verify update dialog grapeGram icon")?;
+    expect_count(&update_sheet, "R.drawable.msg_download", 0, "verify update dialog no generic download icon")?;
     let about_header = read_file(&about_header_path)?;
     expect_count(&about_header, "R.drawable.grape_icon_original", 1, "verify About grapeGram logo")?;
     let intro = read_file(&intro_path)?;
