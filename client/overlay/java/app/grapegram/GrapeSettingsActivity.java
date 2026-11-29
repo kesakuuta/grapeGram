@@ -3,7 +3,6 @@ package app.grapegram;
 import android.content.Context;
 import android.view.View;
 import android.view.Gravity;
-import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
@@ -33,6 +32,7 @@ import app.exteraless.plugins.ui.PluginsActivity;
 import app.exteraless.settings.OpenExteraAppearanceActivity;
 import app.exteraless.settings.OpenExteraAyuMomentsActivity;
 import app.exteraless.settings.OpenExteraCloudActivity;
+import app.exteraless.settings.OpenExteraChatsActivity;
 import app.exteraless.settings.OpenExteraGeneralActivity;
 import app.exteraless.settings.OpenExteraOtherActivity;
 
@@ -40,6 +40,7 @@ import app.exteraless.settings.OpenExteraOtherActivity;
 public class GrapeSettingsActivity extends BaseFragment {
 
     private static final int ID_APPEARANCE = 1;
+    private static final int ID_CHATS = 2;
     private static final int ID_AYU = 3;
     private static final int ID_AI = 4;
     private static final int ID_PLUGINS = 5;
@@ -72,62 +73,51 @@ public class GrapeSettingsActivity extends BaseFragment {
         contentView.setBackgroundColor(getThemedColor(Theme.key_windowBackgroundGray));
 
         LinearLayout hero = new LinearLayout(context);
-        hero.setOrientation(LinearLayout.VERTICAL);
-        hero.setGravity(Gravity.CENTER);
-        hero.setPadding(AndroidUtilities.dp(18), AndroidUtilities.dp(14), AndroidUtilities.dp(18), AndroidUtilities.dp(14));
-        GradientDrawable heroBackground = new GradientDrawable(
-                GradientDrawable.Orientation.TL_BR,
-                new int[]{0xFF171020, 0xFF291638, 0xFF49204F});
-        heroBackground.setCornerRadius(AndroidUtilities.dp(26));
+        hero.setOrientation(LinearLayout.HORIZONTAL);
+        hero.setGravity(Gravity.CENTER_VERTICAL);
+        hero.setPadding(AndroidUtilities.dp(16), AndroidUtilities.dp(12), AndroidUtilities.dp(16), AndroidUtilities.dp(12));
+        GradientDrawable heroBackground = new GradientDrawable();
+        heroBackground.setColor(getThemedColor(Theme.key_windowBackgroundWhite));
+        heroBackground.setCornerRadius(AndroidUtilities.dp(18));
+        heroBackground.setStroke(AndroidUtilities.dp(1), getThemedColor(Theme.key_divider));
         hero.setBackground(heroBackground);
-        hero.setClipToOutline(true);
 
-        FrameLayout iconFrame = new FrameLayout(context);
-        GradientDrawable iconBackground = new GradientDrawable();
-        iconBackground.setShape(GradientDrawable.OVAL);
-        iconBackground.setColor(0x33FFFFFF);
-        iconBackground.setStroke(AndroidUtilities.dp(1), 0x55FFFFFF);
-        iconFrame.setBackground(iconBackground);
         ImageView logo = new ImageView(context);
         logo.setImageResource(R.drawable.grape_icon_original);
         logo.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        logo.setPadding(AndroidUtilities.dp(7), AndroidUtilities.dp(7), AndroidUtilities.dp(7), AndroidUtilities.dp(7));
-        iconFrame.addView(logo, new FrameLayout.LayoutParams(AndroidUtilities.dp(66), AndroidUtilities.dp(66), Gravity.CENTER));
-        hero.addView(iconFrame, LayoutHelper.createLinear(82, 82));
+        logo.setPadding(AndroidUtilities.dp(3), AndroidUtilities.dp(3), AndroidUtilities.dp(3), AndroidUtilities.dp(3));
+        hero.addView(logo, LayoutHelper.createLinear(52, 52));
+
+        LinearLayout titleBlock = new LinearLayout(context);
+        titleBlock.setOrientation(LinearLayout.VERTICAL);
+        titleBlock.setGravity(Gravity.CENTER_VERTICAL);
+        titleBlock.setPadding(AndroidUtilities.dp(14), 0, 0, 0);
 
         TextView heroTitle = new TextView(context);
         heroTitle.setText("grapeGram");
-        heroTitle.setTextColor(0xFFFFFFFF);
-        heroTitle.setTextSize(25);
-        heroTitle.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
-        heroTitle.setGravity(Gravity.CENTER);
-        hero.addView(heroTitle, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, 0, 7, 0, 0));
+        heroTitle.setTextColor(getThemedColor(Theme.key_windowBackgroundWhiteBlackText));
+        heroTitle.setTextSize(20);
+        heroTitle.setTypeface(android.graphics.Typeface.create("sans-serif-medium", android.graphics.Typeface.NORMAL));
+        titleBlock.addView(heroTitle, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT));
 
-        TextView heroSubtitle = new TextView(context);
-        heroSubtitle.setText("Твой Telegram. Твои правила.");
-        heroSubtitle.setTextColor(0xDDE9DDF5);
-        heroSubtitle.setTextSize(13);
-        heroSubtitle.setGravity(Gravity.CENTER);
-        hero.addView(heroSubtitle, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, 0, 2, 0, 0));
-
-        String buildInfo = "v" + BuildConfig.BUILD_VERSION_STRING;
+        String buildInfo = "Версия " + BuildConfig.BUILD_VERSION_STRING;
         if (BuildConfig.BUILD_COMMIT_ID != null && !BuildConfig.BUILD_COMMIT_ID.isEmpty()) {
             buildInfo += "  ·  " + BuildConfig.BUILD_COMMIT_ID;
         }
         TextView heroBuild = new TextView(context);
         heroBuild.setText(buildInfo);
-        heroBuild.setTextColor(0xBFFFFFFF);
+        heroBuild.setTextColor(getThemedColor(Theme.key_windowBackgroundWhiteGrayText2));
         heroBuild.setTextSize(12);
-        heroBuild.setGravity(Gravity.CENTER);
-        hero.addView(heroBuild, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, 0, 6, 0, 0));
+        titleBlock.addView(heroBuild, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, 0, 3, 0, 0));
 
-        contentView.addView(hero, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 194, Gravity.TOP, 16, 10, 16, 0));
+        hero.addView(titleBlock, new LinearLayout.LayoutParams(0, LayoutHelper.WRAP_CONTENT, 1f));
+        contentView.addView(hero, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, 78, Gravity.TOP, 16, 10, 16, 0));
 
         listView = new UniversalRecyclerView(this, this::fillItems, this::onClick, null);
         listView.setSections();
         listView.adapter.setApplyBackground(false);
         listView.setSectionsDrawBackground(true);
-        contentView.addView(listView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.TOP, 0, 212, 0, 0));
+        contentView.addView(listView, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.TOP, 0, 96, 0, 0));
         actionBar.setAdaptiveBackground(listView);
 
         fragmentView = contentView;
@@ -145,6 +135,8 @@ public class GrapeSettingsActivity extends BaseFragment {
         items.add(UItem.asHeader("Поведение"));
         items.add(row(ID_GENERAL, IconBackgroundColors.GREEN_DEEP, R.drawable.msg_media,
                 "Общие", "переводчик, сеть, уведомления"));
+        items.add(row(ID_CHATS, IconBackgroundColors.PURPLE, R.drawable.msg_discussion,
+                "Чаты", "интерфейс, сообщения и медиа"));
         items.add(row(ID_OTHER, IconBackgroundColors.GRAY, R.drawable.msg_fave,
                 "Другое", "эксперименты и резервные копии"));
         items.add(UItem.asShadow(null));
@@ -184,6 +176,9 @@ public class GrapeSettingsActivity extends BaseFragment {
                 break;
             case ID_GENERAL:
                 presentFragment(new OpenExteraGeneralActivity());
+                break;
+            case ID_CHATS:
+                presentFragment(new OpenExteraChatsActivity());
                 break;
             case ID_OTHER:
                 presentFragment(new OpenExteraOtherActivity());
