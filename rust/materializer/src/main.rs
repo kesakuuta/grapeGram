@@ -783,7 +783,7 @@ fn run() -> Result<(), String> {
     chat_header = patch_once(
         &chat_header,
         "            primaryDrawable = !badges.isEmpty() ? badges.get(0) : null;\n            secondaryDrawable = badges.size() > 1 ? badges.get(1) : null;\n",
-        "            if (grapeBadgeInfo != null && badges.isEmpty()) {\n                primaryDrawable = grapeBadgeDrawable;\n                rightDrawableContentDescription = \\"grapeGram\\";\n            } else {\n                primaryDrawable = !badges.isEmpty() ? badges.get(0) : null;\n            }\n            secondaryDrawable = badges.size() > 1 ? badges.get(1) : null;\n",
+        "            if (grapeBadgeInfo != null && badges.isEmpty()) {\n                primaryDrawable = grapeBadgeDrawable;\n                rightDrawableContentDescription = \"grapeGram\";\n            } else {\n                primaryDrawable = !badges.isEmpty() ? badges.get(0) : null;\n            }\n            secondaryDrawable = badges.size() > 1 ? badges.get(1) : null;\n",
         "chat header badge display",
     )?;
     chat_header = patch_once(
