@@ -1623,7 +1623,7 @@ mod tests {
         assert!(enums.contains("GRAPE_ORIGINAL(\"GrapeIconOriginal\""));
         assert!(enums.contains("GRAPE_SILK(\"GrapeIconSilk\""));
         assert_eq!(enums.matches("GRAPE_").count(), 9);
-        assert_eq!(enums.matches("EXT_").count(), 17);
+        assert_eq!(enums.matches("EXT_").count(), 28);
         let alias = alias_template("original", "@drawable/grape_icon_original", true);
         assert!(alias.contains("android:enabled=\"true\""));
         assert!(alias.contains("org.telegram.messenger.GrapeIconOriginal"));
