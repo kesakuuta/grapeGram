@@ -18,7 +18,7 @@ const ICONS: [(&str, &str); 9] = [
     ("graphite", "Графит"),
     ("violet", "Фиалка"),
 ];
-const EXT_ICONS: [(&str, &str); 17] = [
+const EXT_ICONS: [(&str, &str); 28] = [
     ("mole", "Mole"),
     ("echpochmak", "Echpochmak"),
     ("avatar", "Avatar"),
@@ -36,6 +36,17 @@ const EXT_ICONS: [(&str, &str); 17] = [
     ("jellyfish", "Jellyfish"),
     ("human", "Human"),
     ("osu", "osu!"),
+    ("cg_cherry", "Cherry"),
+    ("cg_dark_cherry", "Dark Cherry"),
+    ("cg_white_cherry", "White Cherry"),
+    ("cg_laguna", "Laguna"),
+    ("cg_aqua", "Aqua"),
+    ("cg_green", "Green"),
+    ("cg_lavanda", "Lavanda"),
+    ("cg_violet_sunset", "Violet Sunset"),
+    ("cg_sunset", "Sunset"),
+    ("cg_sunrise", "Sunrise"),
+    ("cg_palms", "Palms"),
 ];
 
 #[derive(Deserialize)]
@@ -189,11 +200,30 @@ fn rebrand_xml_strings(text: &str) -> String {
             }
         };
         let content = &tail[..close];
-        out.push_str(
-            &content
-                .replace("exteraless", "grapeGram")
-                .replace("Exteraless", "grapeGram"),
-        );
+        let tag = &rest[idx..open_end];
+        let tag_lower = tag.to_ascii_lowercase();
+        let preserve_credit = ["credit", "thanks", "author", "contributor", "source"]
+            .iter()
+            .any(|needle| tag_lower.contains(needle));
+        if preserve_credit {
+            out.push_str(content);
+        } else {
+            out.push_str(
+                &content
+                    .replace("exteraless", "grapeGram")
+                    .replace("Exteraless", "grapeGram")
+                    .replace("ExteraLess", "grapeGram")
+                    .replace("exteraLess", "grapeGram")
+                    .replace("ExteraGram", "grapeGram")
+                    .replace("exteraGram", "grapeGram")
+                    .replace("Cherrygram", "grapeGram")
+                    .replace("CherryGram", "grapeGram")
+                    .replace("cherrygram", "grapeGram")
+                    .replace("Nagram X", "grapeGram")
+                    .replace("NagramX", "grapeGram")
+                    .replace("Nagramx", "grapeGram"),
+            );
+        }
         out.push_str("</string>");
         rest = &tail[close + "</string>".len()..];
     }
@@ -377,7 +407,7 @@ fn enum_entries() -> String {
     let mut entries = Vec::new();
     for (key, _) in ICONS.iter() {
         entries.push(format!(
-            "        GRAPE_{}(\"GrapeIcon{}\", R.drawable.grape_icon_{}, R.drawable.app_icon_empty_foreground, R.string.GrapeIcon{})",
+            "        GRAPE_{}(\"GrapeIcon{}\", R.drawable.grape_icon_{}_selector, R.drawable.app_icon_empty_foreground, R.string.GrapeIcon{})",
             key.to_uppercase(),
             camel(key),
             key,
@@ -454,6 +484,17 @@ fn run() -> Result<(), String> {
 
     copy_dir(&client_dir.join("overlay/java"), &proj.join("src/main/java"))?;
     copy_dir(&client_dir.join("overlay/res"), &proj.join("src/main/res"))?;
+
+    // The full grape artwork needs an inset when drawn as an adaptive-icon preview layer.
+    for (key, _) in ICONS.iter() {
+        let selector = format!(
+            r#"<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/grape_icon_{}"
+    android:inset="17dp" />"#,
+            key
+        );
+        write_file(&proj.join(format!("src/main/res/drawable/grape_icon_{}_selector.xml", key)), &selector)?;
+    }
 
     let pem_path = client_dir
         .parent()
@@ -741,8 +782,8 @@ fn run() -> Result<(), String> {
     )?;
     chat_header = patch_once(
         &chat_header,
-        "        if (premium || DialogObject.getEmojiStatusDocumentId(emojiStatus) != 0) {\n",
-        "        if (grapeBadgeInfo != null) {\n            grapeBadgeDrawable.set(grapeBadgeInfo.getDocumentId(), animated);\n            grapeBadgeDrawable.setColor(getThemedColor(Theme.key_profile_verifiedBackground));\n            grapeBadgeDrawable.setParticles(true, animated);\n            titleTextView.setRightDrawable(grapeBadgeDrawable);\n            rightDrawableIsScamOrVerified = false;\n            rightDrawableContentDescription = \"grapeGram\";\n            if (isCentered()) {\n                titleTextView.setRightDrawable2(null);\n            }\n        } else if (premium || DialogObject.getEmojiStatusDocumentId(emojiStatus) != 0) {\n",
+        "            primaryDrawable = !badges.isEmpty() ? badges.get(0) : null;\n            secondaryDrawable = badges.size() > 1 ? badges.get(1) : null;\n",
+        "            if (grapeBadgeInfo != null && badges.isEmpty()) {\n                primaryDrawable = grapeBadgeDrawable;\n                rightDrawableContentDescription = \\"grapeGram\\";\n            } else {\n                primaryDrawable = !badges.isEmpty() ? badges.get(0) : null;\n            }\n            secondaryDrawable = badges.size() > 1 ? badges.get(1) : null;\n",
         "chat header badge display",
     )?;
     chat_header = patch_once(
@@ -828,11 +869,11 @@ fn run() -> Result<(), String> {
         r#"        for (LauncherIcon icon : LauncherIcon.values()) {
             if (!icon.premium || !blocked || LauncherIconController.isEnabled(icon)) {"#,
         r#"        for (LauncherIcon icon : LauncherIcon.values()) {
-            if (icon == LauncherIcon.EXTERALESS) {
+            if (!icon.name().startsWith("GRAPE_") && !icon.name().startsWith("EXT_")) {
                 continue;
             }
             if (!icon.premium || !blocked || LauncherIconController.isEnabled(icon)) {"#,
-        "hide upstream Exteraless icon from grapeGram picker",
+        "show only grapeGram and selected icon packs in picker",
     )?;
     app_icons = patch_once(
         &app_icons,
@@ -1278,6 +1319,30 @@ fn run() -> Result<(), String> {
     )?;
     write_file(&updater_sheet_path, &updater_sheet)?;
 
+    let about_header_path = proj.join("src/main/java/app/exteraless/settings/AboutHeaderCell.java");
+    let mut about_header = read_file(&about_header_path)?;
+    about_header = patch_once(&about_header,
+        "logo.setImageResource(R.drawable.exteraless_icon);",
+        "logo.setImageResource(R.drawable.grape_icon_original);",
+        "about header grapeGram logo")?;
+    write_file(&about_header_path, &about_header)?;
+
+    let intro_path = proj.join("src/main/java/org/telegram/ui/IntroActivity.java");
+    let mut intro = read_file(&intro_path)?;
+    intro = patch_once(&intro,
+        "new int[]{R.drawable.exteraless_icon_background, R.drawable.exteraless_icon_foreground}",
+        "new int[]{R.drawable.grape_icon_original}",
+        "intro screen grapeGram logo")?;
+    write_file(&intro_path, &intro)?;
+
+    let glyph_path = proj.join("src/main/java/app/exteraless/glyph/GlyphController.java");
+    let mut glyph = read_file(&glyph_path)?;
+    glyph = patch_once(&glyph,
+        "context.getDrawable(R.drawable.exteraless_icon_monochrome)",
+        "context.getDrawable(R.drawable.grape_notification)",
+        "glyph grapeGram monochrome logo")?;
+    write_file(&glyph_path, &glyph)?;
+
     let notification_path = proj.join("src/main/java/org/telegram/messenger/NotificationsService.java");
     let mut notification = read_file(&notification_path)?;
     notification = patch_once(
@@ -1434,6 +1499,12 @@ public final class NekoLocationSource {
     expect_count(&updater, "exteraless/exteraless", 0, "verify updater does not target ExteraLess releases")?;
     let updater_sheet = read_file(&updater_sheet_path)?;
     expect_count(&updater_sheet, "R.drawable.grape_icon_original", 1, "verify updater grapeGram logo")?;
+    let about_header = read_file(&about_header_path)?;
+    expect_count(&about_header, "R.drawable.grape_icon_original", 1, "verify About grapeGram logo")?;
+    let intro = read_file(&intro_path)?;
+    expect_count(&intro, "R.drawable.exteraless_icon", 0, "verify no ExteraLess intro logo")?;
+    let glyph = read_file(&glyph_path)?;
+    expect_count(&glyph, "R.drawable.grape_notification", 1, "verify grapeGram glyph logo")?;
     let notifications = read_file(&proj.join("src/main/java/org/telegram/messenger/NotificationsService.java"))?;
     expect_count(&notifications, "setSmallIcon(R.drawable.grape_notification)", 1, "verify grape notification icon")?;
     expect_count(&notifications, "R.drawable.exteraless_notification", 0, "verify no exteraless notification icon remains in service")?;
