@@ -470,7 +470,7 @@ fn run() -> Result<(), String> {
 
     let row_anchor = "        items.add(UItem.asCustomShadow(topView, 200 - 12));\n";
     let row = format!(
-        "{}        // grapeGram: единственный дополнительный пункт, первым в списке\n        items.add(SettingCell.Factory.of(7001, 0xFF7C4DFF, 0xFF5E35B1, R.drawable.grape_icon_original, \"Настройки grapeGram\", \"Cherrygram · exteraGram · exteraless\"));\n        items.add(UItem.asShadow(null));\n",
+        "{}        // grapeGram: единственный дополнительный пункт, первым в списке\n        items.add(SettingCell.Factory.of(7001, 0xFF7C4DFF, 0xFF5E35B1, R.drawable.grape_icon_original, \"Настройки grapeGram\", \"настройки и возможности клиента\"));\n        items.add(UItem.asShadow(null));\n",
         row_anchor
     );
     let case_anchor = "            case -1: {\n                presentFragment(new OpenExteraSettingsActivity());\n                break;\n            }\n";
