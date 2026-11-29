@@ -1250,6 +1250,34 @@ fn run() -> Result<(), String> {
     )?;
     write_file(&session_cell_path, &session_cell)?;
 
+    // Route the built-in updater to grapeGram releases rather than upstream ExteraLess.
+    let updater_path = proj.join("src/main/java/app/exteraless/updater/GitHubUpdater.java");
+    let mut updater = read_file(&updater_path)?;
+    updater = patch_once(
+        &updater,
+        "private static final String REPO = \"exteraless/exteraless\";",
+        "private static final String REPO = \"kesakuuta/grapeGram\";",
+        "updater GitHub repository",
+    )?;
+    updater = patch_once(
+        &updater,
+        "private static final String PREFS = \"exteraless_updater\";",
+        "private static final String PREFS = \"grapegram_updater\";",
+        "updater preferences namespace",
+    )?;
+    updater = updater.replace(".header(\"User-Agent\", \"exteraless\")", ".header(\"User-Agent\", \"grapeGram\")");
+    write_file(&updater_path, &updater)?;
+
+    let updater_sheet_path = proj.join("src/main/java/app/exteraless/updater/UpdaterSheet.java");
+    let mut updater_sheet = read_file(&updater_sheet_path)?;
+    updater_sheet = patch_once(
+        &updater_sheet,
+        "logo.setImageResource(R.drawable.exteraless_icon);",
+        "logo.setImageResource(R.drawable.grape_icon_original);",
+        "updater grapeGram logo",
+    )?;
+    write_file(&updater_sheet_path, &updater_sheet)?;
+
     let notification_path = proj.join("src/main/java/org/telegram/messenger/NotificationsService.java");
     let mut notification = read_file(&notification_path)?;
     notification = patch_once(
@@ -1401,6 +1429,11 @@ public final class NekoLocationSource {
     expect_count(&user_cell, "R.drawable.grape_badge", 1, "verify list grape badge drawable")?;
     let chat_header = read_file(&proj.join("src/main/java/org/telegram/ui/Components/ChatAvatarContainer.java"))?;
     expect_count(&chat_header, "R.drawable.grape_badge", 1, "verify chat header grape badge drawable")?;
+    let updater = read_file(&updater_path)?;
+    expect_count(&updater, "kesakuuta/grapeGram", 1, "verify updater targets grapeGram releases")?;
+    expect_count(&updater, "exteraless/exteraless", 0, "verify updater does not target ExteraLess releases")?;
+    let updater_sheet = read_file(&updater_sheet_path)?;
+    expect_count(&updater_sheet, "R.drawable.grape_icon_original", 1, "verify updater grapeGram logo")?;
     let notifications = read_file(&proj.join("src/main/java/org/telegram/messenger/NotificationsService.java"))?;
     expect_count(&notifications, "setSmallIcon(R.drawable.grape_notification)", 1, "verify grape notification icon")?;
     expect_count(&notifications, "R.drawable.exteraless_notification", 0, "verify no exteraless notification icon remains in service")?;
