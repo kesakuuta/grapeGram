@@ -1128,8 +1128,8 @@ fn run() -> Result<(), String> {
     let mut intro = read_file(&intro_path)?;
     intro = patch_once(&intro, "R.drawable.telegram_logo", "R.drawable.grape_icon_original", "intro wordmark")?;
     intro = patch_once(&intro,
-        "new int[]{R.drawable.exteraless_icon_background, R.drawable.exteraless_icon_foreground}",
-        "new int[]{R.drawable.grape_icon_original}", "intro icon")?;
+        "for (int resId : new int[]{R.drawable.exteraless_icon_background, R.drawable.exteraless_icon_foreground}) {",
+        "for (int resId : new int[]{R.drawable.grape_icon_original}) {", "intro icon")?;
     write_file(&intro_path, &intro)?;
 
     let google_translate_path = proj
