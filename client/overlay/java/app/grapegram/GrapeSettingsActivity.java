@@ -135,8 +135,8 @@ public class GrapeSettingsActivity extends BaseFragment {
         items.add(UItem.asHeader("Поведение"));
         items.add(row(ID_GENERAL, IconBackgroundColors.GREEN_DEEP, R.drawable.msg_media,
                 "Общие", "переводчик, сеть, уведомления"));
-        items.add(row(ID_CHATS, IconBackgroundColors.PURPLE, R.drawable.msg_discussion,
-                "Чаты", "интерфейс, сообщения и медиа"));
+        items.add(row(ID_CHATS, IconBackgroundColors.PURPLE, R.drawable.msg_media,
+                "Чаты", "сообщения, медиа и оформление"));
         items.add(row(ID_OTHER, IconBackgroundColors.GRAY, R.drawable.msg_fave,
                 "Другое", "эксперименты и резервные копии"));
         items.add(UItem.asShadow(null));
