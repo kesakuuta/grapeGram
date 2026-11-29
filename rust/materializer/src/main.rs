@@ -1338,14 +1338,6 @@ fn run() -> Result<(), String> {
         "about header grapeGram logo")?;
     write_file(&about_header_path, &about_header)?;
 
-    let intro_path = proj.join("src/main/java/org/telegram/ui/IntroActivity.java");
-    let mut intro = read_file(&intro_path)?;
-    intro = patch_once(&intro,
-        "new int[]{R.drawable.exteraless_icon_background, R.drawable.exteraless_icon_foreground}",
-        "new int[]{R.drawable.grape_icon_original}",
-        "intro screen grapeGram logo")?;
-    write_file(&intro_path, &intro)?;
-
     let glyph_path = proj.join("src/main/java/app/exteraless/glyph/GlyphController.java");
     let mut glyph = read_file(&glyph_path)?;
     glyph = patch_once(&glyph,
