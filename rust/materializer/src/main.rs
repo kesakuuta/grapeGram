@@ -1349,8 +1349,8 @@ public final class NekoLocationSource {
     let mut theme_activity = read_file(&theme_path)?;
     theme_activity = patch_once(
         &theme_activity,
-        "        appIconHeaderRow = -1;\\n        appIconSelectorRow = -1;\\n        appIconShadowRow = -1;\\n",
-        "        appIconHeaderRow = rowCount++;\\n        appIconSelectorRow = rowCount++;\\n        appIconShadowRow = rowCount++;\\n",
+        "        appIconHeaderRow = -1;\n        appIconSelectorRow = -1;\n        appIconShadowRow = -1;\\n",
+        "        appIconHeaderRow = rowCount++;\n        appIconSelectorRow = rowCount++;\n        appIconShadowRow = rowCount++;\\n",
         "restore grapeGram launcher icon picker in chat settings",
     )?;
     write_file(&theme_path, &theme_activity)?;
