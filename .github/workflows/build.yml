@@ -60,7 +60,6 @@ jobs:
       KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
       ALIAS_NAME: ${{ secrets.ALIAS_NAME }}
       ALIAS_PASS: ${{ secrets.ALIAS_PASS }}
-      BASE_COMMIT: 31a35e4683fb420ee782cdd32f36aea812bf756c
       COMMIT_ID: ${{ github.sha }}
     steps:
       - uses: actions/checkout@v7.0.1
@@ -120,8 +119,11 @@ jobs:
       - name: Fetch pinned base with submodules
         run: |
           BASE="$RUNNER_TEMP/base"
+          BASE_REPO=$(python3 -c 'import json; print(json.load(open("client/config.json"))["base_repo"])')
+          BASE_COMMIT=$(python3 -c 'import json; print(json.load(open("client/config.json"))["base_commit"])')
+          echo "Base source: $BASE_REPO@$BASE_COMMIT"
           git init -q "$BASE"
-          git -C "$BASE" remote add origin https://github.com/exteraless/exteraless.git
+          git -C "$BASE" remote add origin "https://github.com/$BASE_REPO.git"
           git -C "$BASE" fetch --depth 1 -q origin "$BASE_COMMIT"
           git -C "$BASE" checkout -q --force FETCH_HEAD
           git -C "$BASE" submodule update --init --recursive --depth 1 || \
