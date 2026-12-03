@@ -395,8 +395,10 @@ class Handler(BaseHTTPRequestHandler):
         except (ValueError, KeyError, TypeError) as e:
             return self._json(400, {"error": str(e)})
         except Exception as e:
-            # Do not leak credentials, paths or stack traces to remote callers.
-            return self._json(503, {"error": "operation failed", "detail": str(e)[:160]})
+            # Keep internals out of the response; only the exception class is
+            # safe to log, never request bodies, tokens, paths or upstream text.
+            print("badge API operation failed: " + type(e).__name__, flush=True)
+            return self._json(503, {"error": "operation failed"})
 
     def log_message(self, fmt, *args):
         pass
