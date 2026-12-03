@@ -60,6 +60,7 @@ public final class GrapeBadges {
     private static final String CACHE = "badge_cache.json";
     private static final String CACHE_SIGNATURE = "badge_cache.json.sig";
     private static final String CACHE_VER = "badge_cache_version";
+    private static final int MAX_RESPONSE_BYTES = 1_048_576;
 
     private GrapeBadges() {
     }
@@ -260,11 +261,22 @@ public final class GrapeBadges {
             if (c.getResponseCode() != 200) {
                 throw new IllegalStateException("HTTP " + c.getResponseCode());
             }
+            int contentLength = c.getContentLength();
+            if (contentLength > MAX_RESPONSE_BYTES) {
+                throw new IllegalStateException("badge response is too large");
+            }
             try (InputStream in = c.getInputStream()) {
-                ByteArrayOutputStream out = new ByteArrayOutputStream();
+                ByteArrayOutputStream out = new ByteArrayOutputStream(
+                        contentLength > 0 ? contentLength : 8192);
                 byte[] buf = new byte[8192];
                 int n;
-                while ((n = in.read(buf)) > 0) {
+                while ((n = in.read(buf)) != -1) {
+                    if (n == 0) {
+                        continue;
+                    }
+                    if (out.size() > MAX_RESPONSE_BYTES - n) {
+                        throw new IllegalStateException("badge response is too large");
+                    }
                     out.write(buf, 0, n);
                 }
                 return out.toByteArray();
