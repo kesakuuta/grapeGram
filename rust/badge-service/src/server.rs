@@ -33,6 +33,9 @@ impl Request {
         if reader.read_line(&mut line)? == 0 {
             return Err(bad_request("empty request"));
         }
+        if line.len() > 8192 {
+            return Err(bad_request("request line is too large"));
+        }
         let mut parts = line.split_whitespace();
         let method = parts
             .next()
@@ -44,10 +47,15 @@ impl Request {
         let path = target.split('?').next().unwrap_or(target).to_string();
 
         let mut headers = HashMap::new();
+        let mut header_bytes = 0usize;
         loop {
             let mut header = String::new();
             if reader.read_line(&mut header)? == 0 || header == "\r\n" || header == "\n" {
                 break;
+            }
+            header_bytes = header_bytes.saturating_add(header.len());
+            if header.len() > 8192 || header_bytes > 32_768 {
+                return Err(bad_request("request headers are too large"));
             }
             let (name, value) = header
                 .split_once(':')
@@ -55,10 +63,13 @@ impl Request {
             if headers.len() >= MAX_HEADERS {
                 return Err(bad_request("too many headers"));
             }
-            headers.insert(
-                name.trim().to_ascii_lowercase(),
-                value.trim().to_string(),
-            );
+            let name = name.trim().to_ascii_lowercase();
+            if name.is_empty() || name == "transfer-encoding" {
+                return Err(bad_request("unsupported or invalid header"));
+            }
+            if headers.insert(name, value.trim().to_string()).is_some() {
+                return Err(bad_request("duplicate header"));
+            }
         }
 
         let length: usize = headers
