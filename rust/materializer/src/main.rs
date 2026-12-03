@@ -511,7 +511,7 @@ fn run() -> Result<(), String> {
 
     let row_anchor = "        items.add(UItem.asCustomShadow(topView, 200 - 12));\n";
     let row = format!(
-        "{}        // grapeGram: единственный дополнительный пункт, первым в списке\n        items.add(SettingCell.Factory.of(7001, 0xFF7C4DFF, 0xFF5E35B1, R.drawable.grape_icon_original, \"Настройки grapeGram\", \"настройки и возможности клиента\"));\n        items.add(UItem.asShadow(null));\n",
+        "{}        // grapeGram: единственный дополнительный пункт, первым в списке\n        items.add(SettingCell.Factory.of(7001, Theme.getColor(Theme.key_profile_verifiedBackground), Theme.getColor(Theme.key_profile_verifiedBackground), R.drawable.grape_icon_original, \"Настройки grapeGram\", \"настройки и возможности клиента\"));\n        items.add(UItem.asShadow(null));\n",
         row_anchor
     );
     let case_anchor = "            case -1: {\n                presentFragment(new OpenExteraSettingsActivity());\n                break;\n            }\n";
@@ -1356,6 +1356,155 @@ fn run() -> Result<(), String> {
     )?;
     write_file(&notification_path, &notification)?;
 
+    // The actual message notification icon is selected by NotificationsController,
+    // not NotificationsService. Replace both legacy ExteraLess fallbacks there.
+    let notifications_controller_path = proj.join("src/main/java/org/telegram/messenger/NotificationsController.java");
+    let mut notifications_controller = read_file(&notifications_controller_path)?;
+    let legacy_notification_icons = notifications_controller.matches("R.drawable.exteraless_notification").count();
+    if legacy_notification_icons != 2 {
+        return Err(format!("notification icon: found {} legacy references, expected 2", legacy_notification_icons));
+    }
+    notifications_controller = notifications_controller.replace(
+        "R.drawable.exteraless_notification",
+        "R.drawable.grape_notification",
+    );
+    write_file(&notifications_controller_path, &notifications_controller)?;
+
+    // Crash reports and exported plugin logs must identify the fork, not its upstream.
+    let crash_log_path = proj.join("src/main/java/app/exteraless/crash/CrashLog.java");
+    let mut crash_log = read_file(&crash_log_path)?;
+    crash_log = patch_once(
+        &crash_log,
+        r#"report.append("exteraless ")"#,
+        r#"report.append("grapeGram ")"#,
+        "crash report grapeGram header",
+    )?;
+    write_file(&crash_log_path, &crash_log)?;
+
+    let plugin_log_path = proj.join("src/main/java/app/exteraless/plugins/PluginLog.java");
+    let mut plugin_log = read_file(&plugin_log_path)?;
+    plugin_log = patch_once(
+        &plugin_log,
+        r#"String header = "exteraless ""#,
+        r#"String header = "grapeGram ""#,
+        "plugin log grapeGram header",
+    )?;
+    write_file(&plugin_log_path, &plugin_log)?;
+
+    let crash_dialog_path = proj.join("src/main/java/app/exteraless/crash/CrashReportDialog.java");
+    let mut crash_dialog = read_file(&crash_dialog_path)?;
+    crash_dialog = patch_once(
+        &crash_dialog,
+        r#"ClipData.newPlainText("exteraless crash", report)"#,
+        r#"ClipData.newPlainText("grapeGram crash", report)"#,
+        "crash report clipboard label",
+    )?;
+    write_file(&crash_dialog_path, &crash_dialog)?;
+
+    // Make Android 12+ use the system-derived Monet palette by default.
+    // Explicitly selected themes in user preferences still take precedence.
+    let theme_path = proj.join("src/main/java/org/telegram/ui/ActionBar/Theme.java");
+    let mut theme = read_file(&theme_path)?;
+    theme = patch_once(
+        &theme,
+        r#"themesDict.put("Monet Light", themeInfo);"#,
+        r#"themesDict.put("Monet Light", currentDayTheme = defaultTheme = themeInfo);"#,
+        "Material You default light theme",
+    )?;
+    theme = patch_once(
+        &theme,
+        r#"themesDict.put("Monet Dark", themeInfo);"#,
+        r#"themesDict.put("Monet Dark", currentNightTheme = themeInfo);"#,
+        "Material You default dark theme",
+    )?;
+    theme = patch_once(
+        &theme,
+        r#"String theme = preferences.getString("theme", null);
+            if ("NekoX".equals(theme)) {
+                theme = "Blue";
+                preferences.edit().putString("theme", theme).apply();
+            }
+            if ("Default".equals(theme)) {
+                applyingTheme = themesDict.get("Blue");
+                applyingTheme.currentAccentId = DEFALT_THEME_ACCENT_ID;
+            }"#,
+        r#"String theme = preferences.getString("theme", null);
+            if ("NekoX".equals(theme)) {
+                theme = "Blue";
+                preferences.edit().putString("theme", theme).apply();
+            }
+            if ("Default".equals(theme)) {
+                applyingTheme = themesDict.get("Monet Light");
+            }"#,
+        "use Monet Light for the default day theme",
+    )?;
+    theme = patch_once(
+        &theme,
+        r#"theme = preferences.getString("nighttheme", null);
+            if ("Default".equals(theme)) {
+                applyingTheme = themesDict.get("Blue");
+                applyingTheme.currentAccentId = DEFALT_THEME_ACCENT_ID;
+            }"#,
+        r#"theme = preferences.getString("nighttheme", null);
+            if ("Default".equals(theme)) {
+                currentNightTheme = themesDict.get("Monet Dark");
+            }"#,
+        "use Monet Dark for the default night theme",
+    )?;
+    write_file(&theme_path, &theme)?;
+
+    // Enable the existing Material 3 surfaces by default. Existing explicit
+    // user choices remain untouched because ConfigItem only uses these as defaults.
+    let appearance_config_path = proj.join("src/main/kotlin/app/exteraless/appearance/AppearanceConfig.kt");
+    let mut appearance_config = read_file(&appearance_config_path)?;
+    appearance_config = patch_once(
+        &appearance_config,
+        r#"addConfig("OEAppearanceNewChatHeaderStyle", ConfigItem.configTypeBool, false)"#,
+        r#"addConfig("OEAppearanceNewChatHeaderStyle", ConfigItem.configTypeBool, true)"#,
+        "enable Material 3 chat header by default",
+    )?;
+    appearance_config = patch_once(
+        &appearance_config,
+        r#"addConfig("OEAppearanceNewNavigationBarStyle", ConfigItem.configTypeBool, false)"#,
+        r#"addConfig("OEAppearanceNewNavigationBarStyle", ConfigItem.configTypeBool, true)"#,
+        "enable Material 3 navigation bar by default",
+    )?;
+    appearance_config = patch_once(
+        &appearance_config,
+        r#"addConfig("OEAppearanceM3ListItems", ConfigItem.configTypeBool, false)"#,
+        r#"addConfig("OEAppearanceM3ListItems", ConfigItem.configTypeBool, true)"#,
+        "enable Material 3 list items by default",
+    )?;
+    appearance_config = patch_once(
+        &appearance_config,
+        r#"addConfig("OEAppearanceMd3QrScanner", ConfigItem.configTypeBool, false)"#,
+        r#"addConfig("OEAppearanceMd3QrScanner", ConfigItem.configTypeBool, true)"#,
+        "enable Material 3 QR scanner by default",
+    )?;
+    appearance_config = patch_once(
+        &appearance_config,
+        "/** M3-шапка чата. Дефолт false, как в exteraGram. */",
+        "/** M3-шапка чата. По умолчанию включена в grapeGram. */",
+        "update Material 3 chat header default documentation",
+    )?;
+    appearance_config = patch_once(
+        &appearance_config,
+        "/** M3-нижняя панель вкладок. Дефолт false, как в exteraGram. */",
+        "/** M3-нижняя панель вкладок. По умолчанию включена в grapeGram. */",
+        "update Material 3 navigation default documentation",
+    )?;
+    write_file(&appearance_config_path, &appearance_config)?;
+
+    let appearance_activity_path = proj.join("src/main/java/app/exteraless/settings/OpenExteraAppearanceActivity.java");
+    let mut appearance_activity = read_file(&appearance_activity_path)?;
+    appearance_activity = patch_once(
+        &appearance_activity,
+        "private boolean md3Expanded;",
+        "private boolean md3Expanded = true;",
+        "expand Material 3 settings group by default",
+    )?;
+    write_file(&appearance_activity_path, &appearance_activity)?;
+
     let google_maps_path = proj.join("src/main/java/org/telegram/messenger/GoogleMapsProvider.java");
     write_file(&google_maps_path, r#"package org.telegram.messenger;
 
@@ -1468,6 +1617,8 @@ public final class NekoLocationSource {
     expect_count(app_tag, "android:roundIcon=\"@drawable/grape_icon_original\"", 1, "verify roundIcon")?;
     let settings = read_file(&settings_path)?;
     expect_count(&settings, "case 7001:", 1, "verify settings case")?;
+    expect_count(&settings, "Theme.getColor(Theme.key_profile_verifiedBackground)", 2, "verify dynamic Material You settings accent")?;
+    expect_count(&settings, "0xFF7C4DFF", 0, "verify no hard-coded purple settings accent")?;
     let theme_activity = read_file(&proj.join("src/main/java/org/telegram/ui/ThemeActivity.java"))?;
     expect_count(&theme_activity, "appIconSelectorRow = rowCount++", 1, "verify Telegram Chat Settings app icon row is enabled")?;
     expect_count(&theme_activity, "new AppIconEntryCell(mContext, ThemeActivity.this)", 1, "verify native app icon selector cell")?;
@@ -1503,6 +1654,27 @@ public final class NekoLocationSource {
     let notifications = read_file(&proj.join("src/main/java/org/telegram/messenger/NotificationsService.java"))?;
     expect_count(&notifications, "setSmallIcon(R.drawable.grape_notification)", 1, "verify grape notification icon")?;
     expect_count(&notifications, "R.drawable.exteraless_notification", 0, "verify no exteraless notification icon remains in service")?;
+    let notifications_controller = read_file(&proj.join("src/main/java/org/telegram/messenger/NotificationsController.java"))?;
+    expect_count(&notifications_controller, "R.drawable.grape_notification", 2, "verify grape icon for message notifications")?;
+    expect_count(&notifications_controller, "R.drawable.exteraless_notification", 0, "verify no upstream icon in message notifications")?;
+    let crash_log = read_file(&proj.join("src/main/java/app/exteraless/crash/CrashLog.java"))?;
+    expect_count(&crash_log, r#"report.append("grapeGram ")"#, 1, "verify crash report identity")?;
+    expect_count(&crash_log, r#"report.append("exteraless ")"#, 0, "verify no upstream crash report identity")?;
+    let plugin_log = read_file(&proj.join("src/main/java/app/exteraless/plugins/PluginLog.java"))?;
+    expect_count(&plugin_log, r#"String header = "grapeGram ""#, 1, "verify plugin log identity")?;
+    expect_count(&plugin_log, r#"String header = "exteraless ""#, 0, "verify no upstream plugin log identity")?;
+    let theme = read_file(&proj.join("src/main/java/org/telegram/ui/ActionBar/Theme.java"))?;
+    expect_count(&theme, r#"themesDict.put("Monet Light", currentDayTheme = defaultTheme = themeInfo);"#, 1, "verify Material You default light theme")?;
+    expect_count(&theme, r#"themesDict.put("Monet Dark", currentNightTheme = themeInfo);"#, 1, "verify Material You default dark theme")?;
+    expect_count(&theme, r#"applyingTheme = themesDict.get("Monet Light");"#, 1, "verify default day theme selects Monet Light")?;
+    expect_count(&theme, r#"currentNightTheme = themesDict.get("Monet Dark");"#, 1, "verify default night theme selects Monet Dark")?;
+    let appearance_config = read_file(&proj.join("src/main/kotlin/app/exteraless/appearance/AppearanceConfig.kt"))?;
+    expect_count(&appearance_config, r#"addConfig("OEAppearanceNewChatHeaderStyle", ConfigItem.configTypeBool, true)"#, 1, "verify M3 chat header default")?;
+    expect_count(&appearance_config, r#"addConfig("OEAppearanceNewNavigationBarStyle", ConfigItem.configTypeBool, true)"#, 1, "verify M3 navigation default")?;
+    expect_count(&appearance_config, r#"addConfig("OEAppearanceM3ListItems", ConfigItem.configTypeBool, true)"#, 1, "verify M3 list default")?;
+    expect_count(&appearance_config, r#"addConfig("OEAppearanceMd3QrScanner", ConfigItem.configTypeBool, true)"#, 1, "verify M3 QR scanner default")?;
+    let appearance_activity = read_file(&proj.join("src/main/java/app/exteraless/settings/OpenExteraAppearanceActivity.java"))?;
+    expect_count(&appearance_activity, "private boolean md3Expanded = true;", 1, "verify expanded M3 settings group")?;
     let session_cell = read_file(&proj.join("src/main/java/org/telegram/ui/Cells/SessionCell.java"))?;
     expect_count(&session_cell, "iconId = R.drawable.grape_notification;", 1, "verify grape icon for this client session")?;
     expect_count(&session_cell, "iconId = R.drawable.exteraless_notification;", 0, "verify no exteraless session icon remains")?;
@@ -1558,6 +1730,45 @@ mod tests {
         assert_eq!(patch_once("a X b", "X", "Y", "t").unwrap(), "a Y b");
         assert!(patch_once("a X X b", "X", "Y", "t").is_err());
         assert!(patch_once("a b", "X", "Y", "t").is_err());
+    }
+
+    #[test]
+    fn monet_defaults_patch_distinct_day_and_night_blocks() {
+        let day = r#"String theme = preferences.getString("theme", null);
+            if ("NekoX".equals(theme)) {
+                theme = "Blue";
+                preferences.edit().putString("theme", theme).apply();
+            }
+            if ("Default".equals(theme)) {
+                applyingTheme = themesDict.get("Blue");
+                applyingTheme.currentAccentId = DEFALT_THEME_ACCENT_ID;
+            }"#;
+        let day_replacement = r#"String theme = preferences.getString("theme", null);
+            if ("NekoX".equals(theme)) {
+                theme = "Blue";
+                preferences.edit().putString("theme", theme).apply();
+            }
+            if ("Default".equals(theme)) {
+                applyingTheme = themesDict.get("Monet Light");
+            }"#;
+        let night = r#"theme = preferences.getString("nighttheme", null);
+            if ("Default".equals(theme)) {
+                applyingTheme = themesDict.get("Blue");
+                applyingTheme.currentAccentId = DEFALT_THEME_ACCENT_ID;
+            }"#;
+        let night_replacement = r#"theme = preferences.getString("nighttheme", null);
+            if ("Default".equals(theme)) {
+                currentNightTheme = themesDict.get("Monet Dark");
+            }"#;
+
+        let mut source = format!("{day}\n{night}");
+        source = patch_once(&source, day, day_replacement, "day theme").unwrap();
+        source = patch_once(&source, night, night_replacement, "night theme").unwrap();
+        assert!(source.contains(r#"String theme = preferences.getString("theme", null);"#));
+        assert!(source.contains(r#"theme = preferences.getString("nighttheme", null);"#));
+        assert!(source.contains(r#"applyingTheme = themesDict.get("Monet Light");"#));
+        assert!(source.contains(r#"currentNightTheme = themesDict.get("Monet Dark");"#));
+        assert!(!source.contains(r#"applyingTheme = themesDict.get("Blue");"#));
     }
 
     #[test]

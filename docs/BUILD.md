@@ -1,39 +1,49 @@
-# Сборка
+# Сборка grapeGram
 
-## Локально (не в этом контейнере)
+## Источник Android-кода
 
-Нужно: JDK 21, Android SDK (platform 37, build-tools 36.0.0), NDK 27.2.12479018, Python 3.11, ~30 ГБ диска.
+Сборка не клонирует произвольную ветку upstream. Источник задаётся в `client/config.json`:
+- `base_repo` — upstream-репозиторий;
+- `base_commit` — неизменяемый commit pin;
+- `base_ref` — человекочитаемый ref.
 
-```bash
-git clone --recurse-submodules <base-fork> grapeGram
-cd grapeGram
-cp local.properties.example local.properties   # sdk.dir=...
-./gradlew :TMessagesProj:assembleRelease
-```
+Все сборочные workflow должны читать эти значения из одного файла. Не меняйте pin без проверки совместимости overlay и успешной Android-сборки.
 
 ## GitHub Actions
 
-`.github/workflows/build.yml`:
+Основная сборка: `.github/workflows/build.yml`.
 
-1. checkout, затем `client/apply.py --root base --download` (pinned commit + сабмодули + оверлей)
-2. JDK 21 (temurin)
-3. Android SDK 37 + build-tools 36 + NDK 27.2 + CMake
-4. Python 3.11 (для Chaquopy)
-5. Gradle cache
-6. `assembleDebug`, `assembleRelease`, `bundleRelease`
-7. тесты данных (`python3 -m unittest`)
-8. артефакты: debug APK, release APK, AAB
+1. Python unit-тесты и проверка опубликованных Ed25519-подписей.
+2. Rust tests для materializer, badge-tools, badge-service и проверка badge-jni.
+3. Загрузка закреплённой upstream-базы с submodules.
+4. Сборка Rust materializer и применение `client/overlay`.
+5. Проверка package/application identity и grapeGram ресурсов.
+6. Сборка подписанного release APK для `arm64-v8a`.
+7. Проверка целостности и подписи APK, публикация artifact `grapeGram-signed`.
 
-Release-подпись — только из секретов (`KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`,
-`KEY_ALIAS`, `KEY_PASSWORD`). Без них собирается unsigned release.
+AAB не собирается. Release keystore и пароли берутся только из GitHub Actions Secrets. Не публикуйте их в репозитории или логах.
 
-## Проверка данных бейджей
+Дополнительные workflow:
+- `.github/workflows/debug.yml` — debug APK;
+- `.github/workflows/diag.yml` — диагностика Android resources;
+- `.github/workflows/badge-data.yml` и `.github/workflows/data-verify.yml` — проверки данных и подписей;
+- `.github/workflows/badges-sign.yml` — ручная owner-approved операция с environment `badge-admin`.
 
-`.github/workflows/data-verify.yml` — на каждый PR/push, затрагивающий `data/`:
-схемы, два владельца, подпись.
+Все workflow сборки используют upstream pin из `client/config.json`, чтобы debug/diagnostic сборки не расходились с release.
 
-## Подпись бейджей
+## Локальные проверки
 
-`.github/workflows/badges-sign.yml` — `workflow_dispatch` с ручным
-подтверждением (environment `badge-admin`), ключ из `GRP_SIGNING_KEY_PEM`.
-Никогда не запускается автоматически по пользовательскому запросу.
+```bash
+python3 -m unittest discover -s tests -v
+python3 -m py_compile backend/server.py backend/bot_polling.py backend/admin_cli.py scripts/*.py
+cargo test --release --manifest-path rust/materializer/Cargo.toml
+cargo test --release --manifest-path rust/badge-tools/Cargo.toml
+cargo test --release --manifest-path rust/badge-service/Cargo.toml
+cargo check --release --manifest-path rust/badge-jni/Cargo.toml
+```
+
+Полная Android-сборка требует JDK 21, Android SDK/NDK/CMake, указанных в workflow, и значительного объёма диска и RAM. Успешные Rust/Python тесты сами по себе не подтверждают, что APK собирается или работает на устройстве.
+
+## Предупреждения
+
+CI использует `--warning-mode=all` и не отключает C/C++/Java/Kotlin предупреждения глобально. Предупреждения из upstream и сторонних Gradle-плагинов должны исправляться отдельно, если безопасно и без маскировки через `-w` или `-Xlint:-*`.
