@@ -3,6 +3,7 @@ use std::env;
 use std::fs;
 use std::io::{BufRead, BufReader, Read as _, Write as _};
 use std::net::TcpStream;
+use std::process::{Command, Stdio};
 use std::sync::Arc;
 
 use serde_json::{json, Value};
@@ -101,6 +102,49 @@ impl Request {
             Ok(serde_json::from_slice(&self.body)?)
         }
     }
+}
+
+fn curl_config_value(value: &str) -> String {
+    let escaped = value
+        .replace('\\\\', "\\\\\\\\")
+        .replace('"', "\\\\"")
+        .replace('\\n', "\\\\n")
+        .replace('\\r', "\\\\r");
+    format!("\\\"{escaped}\\\"")
+}
+
+fn send_telegram_message(chat_id: Value, text: &str) -> Result<(), ApiError> {
+    let token = env::var("GRP_BOT_TOKEN")
+        .map_err(|_| internal("GRP_BOT_TOKEN is not configured"))?;
+    if token.is_empty() {
+        return Err(internal("GRP_BOT_TOKEN is not configured"));
+    }
+    let body = serde_json::to_string(&json!({"chat_id": chat_id, "text": text}))?;
+    let url = format!("https://api.telegram.org/bot{token}/sendMessage");
+    let config = format!(
+        "url = {}\\nheader = {}\\ndata-binary = {}\\n",
+        curl_config_value(&url),
+        curl_config_value("Content-Type: application/json"),
+        curl_config_value(&body)
+    );
+    let mut child = Command::new("curl")
+        .args(["--fail", "--silent", "--show-error", "--max-time", "15", "--config", "-"])
+        .stdin(Stdio::piped())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()?;
+    if let Some(mut stdin) = child.stdin.take() {
+        stdin.write_all(config.as_bytes())?;
+    }
+    let output = child.wait_with_output()?;
+    if !output.status.success() {
+        return Err(internal("Telegram sendMessage request failed"));
+    }
+    let response: Value = serde_json::from_slice(&output.stdout)?;
+    if response.get("ok").and_then(Value::as_bool) != Some(true) {
+        return Err(internal("Telegram sendMessage was rejected"));
+    }
+    Ok(())
 }
 
 fn is_private_chat(message: &Value) -> bool {
@@ -223,12 +267,16 @@ impl Server {
             .get("text")
             .and_then(Value::as_str)
             .unwrap_or("")
-            .trim()
-            .to_string();
-        if !text.starts_with("/bind ") {
+            .trim();
+        let mut parts = text.split_whitespace();
+        let command = parts.next().unwrap_or("").split('@').next().unwrap_or("");
+        if command != "/bind" {
             return Ok(Response::json(200, &json!({"ok": true})));
         }
-        let code = text[6..].trim().to_uppercase();
+        let code = parts.next().unwrap_or("").to_uppercase();
+        if code.is_empty() || parts.next().is_some() {
+            return Err(bad_request("usage: /bind CODE"));
+        }
         let id = message.get("from").and_then(|from| from.get("id"));
         let telegram_id = match id {
             Some(Value::Number(number)) => number.as_u64().map(|value| value.to_string()),
@@ -236,11 +284,21 @@ impl Server {
             _ => None,
         }
         .ok_or_else(|| forbidden("not an owner"))?;
+        let chat_id = message
+            .get("chat")
+            .and_then(|chat| chat.get("id"))
+            .cloned()
+            .ok_or_else(|| bad_request("missing Telegram chat id"))?;
         let session = self.store.bind(&code, &telegram_id)?;
-        Ok(Response::json(
-            200,
-            &json!({"ok": true, "session": session}),
-        ))
+        let reply = format!(
+            "grapeGram admin session (valid 60 min):\\n{}\\nDo not share this token.",
+            session
+        );
+        if let Err(error) = send_telegram_message(chat_id, &reply) {
+            let _ = self.store.discard_session(&session);
+            return Err(error);
+        }
+        Ok(Response::json(200, &json!({"ok": true})))
     }
 
     fn admin(&self, request: &Request) -> Result<Response, ApiError> {
