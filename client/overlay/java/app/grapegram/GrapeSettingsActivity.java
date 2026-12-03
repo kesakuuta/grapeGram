@@ -25,6 +25,15 @@ import org.telegram.ui.SettingsActivity.SettingCell;
 
 import java.util.ArrayList;
 
+import app.exteraless.ai.ui.AiSettingsActivity;
+import app.exteraless.plugins.ui.PluginsActivity;
+import app.exteraless.settings.OpenExteraAppearanceActivity;
+import app.exteraless.settings.OpenExteraAyuMomentsActivity;
+import app.exteraless.settings.OpenExteraCloudActivity;
+import app.exteraless.settings.OpenExteraChatsActivity;
+import app.exteraless.settings.OpenExteraGeneralActivity;
+import app.exteraless.settings.OpenExteraOtherActivity;
+
 /** grapeGram settings hub. Uses Telegram's theme palette so Monet colors stay in sync. */
 public class GrapeSettingsActivity extends BaseFragment {
 
