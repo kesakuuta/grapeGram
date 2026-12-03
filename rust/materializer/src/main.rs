@@ -1356,6 +1356,51 @@ fn run() -> Result<(), String> {
     )?;
     write_file(&notification_path, &notification)?;
 
+    // The actual message notification icon is selected by NotificationsController,
+    // not NotificationsService. Replace both legacy ExteraLess fallbacks there.
+    let notifications_controller_path = proj.join("src/main/java/org/telegram/messenger/NotificationsController.java");
+    let mut notifications_controller = read_file(&notifications_controller_path)?;
+    let legacy_notification_icons = notifications_controller.matches("R.drawable.exteraless_notification").count();
+    if legacy_notification_icons != 2 {
+        return Err(format!("notification icon: found {} legacy references, expected 2", legacy_notification_icons));
+    }
+    notifications_controller = notifications_controller.replace(
+        "R.drawable.exteraless_notification",
+        "R.drawable.grape_notification",
+    );
+    write_file(&notifications_controller_path, &notifications_controller)?;
+
+    // Crash reports and exported plugin logs must identify the fork, not its upstream.
+    let crash_log_path = proj.join("src/main/java/app/exteraless/crash/CrashLog.java");
+    let mut crash_log = read_file(&crash_log_path)?;
+    crash_log = patch_once(
+        &crash_log,
+        r#"report.append("exteraless ")"#,
+        r#"report.append("grapeGram ")"#,
+        "crash report grapeGram header",
+    )?;
+    write_file(&crash_log_path, &crash_log)?;
+
+    let plugin_log_path = proj.join("src/main/java/app/exteraless/plugins/PluginLog.java");
+    let mut plugin_log = read_file(&plugin_log_path)?;
+    plugin_log = patch_once(
+        &plugin_log,
+        r#"String header = "exteraless ""#,
+        r#"String header = "grapeGram ""#,
+        "plugin log grapeGram header",
+    )?;
+    write_file(&plugin_log_path, &plugin_log)?;
+
+    let crash_dialog_path = proj.join("src/main/java/app/exteraless/crash/CrashReportDialog.java");
+    let mut crash_dialog = read_file(&crash_dialog_path)?;
+    crash_dialog = patch_once(
+        &crash_dialog,
+        r#"ClipData.newPlainText("exteraless crash", report)"#,
+        r#"ClipData.newPlainText("grapeGram crash", report)"#,
+        "crash report clipboard label",
+    )?;
+    write_file(&crash_dialog_path, &crash_dialog)?;
+
     let google_maps_path = proj.join("src/main/java/org/telegram/messenger/GoogleMapsProvider.java");
     write_file(&google_maps_path, r#"package org.telegram.messenger;
 
@@ -1503,6 +1548,15 @@ public final class NekoLocationSource {
     let notifications = read_file(&proj.join("src/main/java/org/telegram/messenger/NotificationsService.java"))?;
     expect_count(&notifications, "setSmallIcon(R.drawable.grape_notification)", 1, "verify grape notification icon")?;
     expect_count(&notifications, "R.drawable.exteraless_notification", 0, "verify no exteraless notification icon remains in service")?;
+    let notifications_controller = read_file(&proj.join("src/main/java/org/telegram/messenger/NotificationsController.java"))?;
+    expect_count(&notifications_controller, "R.drawable.grape_notification", 2, "verify grape icon for message notifications")?;
+    expect_count(&notifications_controller, "R.drawable.exteraless_notification", 0, "verify no upstream icon in message notifications")?;
+    let crash_log = read_file(&proj.join("src/main/java/app/exteraless/crash/CrashLog.java"))?;
+    expect_count(&crash_log, r#"report.append("grapeGram ")"#, 1, "verify crash report identity")?;
+    expect_count(&crash_log, r#"report.append("exteraless ")"#, 0, "verify no upstream crash report identity")?;
+    let plugin_log = read_file(&proj.join("src/main/java/app/exteraless/plugins/PluginLog.java"))?;
+    expect_count(&plugin_log, r#"String header = "grapeGram ""#, 1, "verify plugin log identity")?;
+    expect_count(&plugin_log, r#"String header = "exteraless ""#, 0, "verify no upstream plugin log identity")?;
     let session_cell = read_file(&proj.join("src/main/java/org/telegram/ui/Cells/SessionCell.java"))?;
     expect_count(&session_cell, "iconId = R.drawable.grape_notification;", 1, "verify grape icon for this client session")?;
     expect_count(&session_cell, "iconId = R.drawable.exteraless_notification;", 0, "verify no exteraless session icon remains")?;
