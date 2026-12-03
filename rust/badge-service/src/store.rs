@@ -30,6 +30,7 @@ struct Session {
 struct Inner {
     challenges: HashMap<String, Challenge>,
     sessions: HashMap<String, Session>,
+    challenge_requests: Vec<f64>,
 }
 
 pub struct Store {
@@ -96,6 +97,7 @@ impl Store {
             inner: Mutex::new(Inner {
                 challenges: HashMap::new(),
                 sessions: HashMap::new(),
+                challenge_requests: Vec::new(),
             }),
             mutation_lock: Mutex::new(()),
         }
@@ -125,10 +127,17 @@ impl Store {
     }
 
     pub fn new_challenge(&self) -> Result<String, ApiError> {
-        let code = random_hex(4)?;
         let mut inner = self.lock()?;
         let now = now_seconds();
         inner.challenges.retain(|_, value| value.expires > now);
+        inner.challenge_requests.retain(|stamp| now - *stamp < 60.0);
+        // The standalone service has no trusted per-client IP layer. A global
+        // cap still prevents unauthenticated challenge-map exhaustion.
+        if inner.challenge_requests.len() >= 100 {
+            return Err(forbidden("too many challenges; wait one minute"));
+        }
+        inner.challenge_requests.push(now);
+        let code = random_hex(4)?;
         inner.challenges.insert(
             code.clone(),
             Challenge {
