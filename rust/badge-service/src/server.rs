@@ -128,7 +128,12 @@ impl Response {
     }
 
     fn error(error: &ApiError) -> Self {
-        Self::json(error.status(), &json!({"error": error.message()}))
+        let message = if error.status() >= 500 {
+            "internal server error"
+        } else {
+            error.message()
+        };
+        Self::json(error.status(), &json!({"error": message}))
     }
 
     fn bytes(status: u16, body: Vec<u8>) -> Self {
