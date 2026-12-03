@@ -1401,6 +1401,54 @@ fn run() -> Result<(), String> {
     )?;
     write_file(&crash_dialog_path, &crash_dialog)?;
 
+    // Make Android 12+ use the system-derived Monet palette by default.
+    // Explicitly selected themes in user preferences still take precedence.
+    let theme_path = proj.join("src/main/java/org/telegram/ui/ActionBar/Theme.java");
+    let mut theme = read_file(&theme_path)?;
+    theme = patch_once(
+        &theme,
+        r#"themesDict.put("Monet Light", themeInfo);"#,
+        r#"themesDict.put("Monet Light", currentDayTheme = defaultTheme = themeInfo);"#,
+        "Material You default light theme",
+    )?;
+    theme = patch_once(
+        &theme,
+        r#"themesDict.put("Monet Dark", themeInfo);"#,
+        r#"themesDict.put("Monet Dark", currentNightTheme = themeInfo);"#,
+        "Material You default dark theme",
+    )?;
+    write_file(&theme_path, &theme)?;
+
+    // Enable the existing Material 3 surfaces by default. Existing explicit
+    // user choices remain untouched because ConfigItem only uses these as defaults.
+    let appearance_config_path = proj.join("src/main/kotlin/app/exteraless/appearance/AppearanceConfig.kt");
+    let mut appearance_config = read_file(&appearance_config_path)?;
+    appearance_config = patch_once(
+        &appearance_config,
+        r#"addConfig("OEAppearanceNewChatHeaderStyle", ConfigItem.configTypeBool, false)"#,
+        r#"addConfig("OEAppearanceNewChatHeaderStyle", ConfigItem.configTypeBool, true)"#,
+        "enable Material 3 chat header by default",
+    )?;
+    appearance_config = patch_once(
+        &appearance_config,
+        r#"addConfig("OEAppearanceNewNavigationBarStyle", ConfigItem.configTypeBool, false)"#,
+        r#"addConfig("OEAppearanceNewNavigationBarStyle", ConfigItem.configTypeBool, true)"#,
+        "enable Material 3 navigation bar by default",
+    )?;
+    appearance_config = patch_once(
+        &appearance_config,
+        r#"addConfig("OEAppearanceM3ListItems", ConfigItem.configTypeBool, false)"#,
+        r#"addConfig("OEAppearanceM3ListItems", ConfigItem.configTypeBool, true)"#,
+        "enable Material 3 list items by default",
+    )?;
+    appearance_config = patch_once(
+        &appearance_config,
+        r#"addConfig("OEAppearanceMd3QrScanner", ConfigItem.configTypeBool, false)"#,
+        r#"addConfig("OEAppearanceMd3QrScanner", ConfigItem.configTypeBool, true)"#,
+        "enable Material 3 QR scanner by default",
+    )?;
+    write_file(&appearance_config_path, &appearance_config)?;
+
     let google_maps_path = proj.join("src/main/java/org/telegram/messenger/GoogleMapsProvider.java");
     write_file(&google_maps_path, r#"package org.telegram.messenger;
 
@@ -1557,6 +1605,14 @@ public final class NekoLocationSource {
     let plugin_log = read_file(&proj.join("src/main/java/app/exteraless/plugins/PluginLog.java"))?;
     expect_count(&plugin_log, r#"String header = "grapeGram ""#, 1, "verify plugin log identity")?;
     expect_count(&plugin_log, r#"String header = "exteraless ""#, 0, "verify no upstream plugin log identity")?;
+    let theme = read_file(&proj.join("src/main/java/org/telegram/ui/ActionBar/Theme.java"))?;
+    expect_count(&theme, r#"themesDict.put("Monet Light", currentDayTheme = defaultTheme = themeInfo);"#, 1, "verify Material You default light theme")?;
+    expect_count(&theme, r#"themesDict.put("Monet Dark", currentNightTheme = themeInfo);"#, 1, "verify Material You default dark theme")?;
+    let appearance_config = read_file(&proj.join("src/main/kotlin/app/exteraless/appearance/AppearanceConfig.kt"))?;
+    expect_count(&appearance_config, r#"addConfig("OEAppearanceNewChatHeaderStyle", ConfigItem.configTypeBool, true)"#, 1, "verify M3 chat header default")?;
+    expect_count(&appearance_config, r#"addConfig("OEAppearanceNewNavigationBarStyle", ConfigItem.configTypeBool, true)"#, 1, "verify M3 navigation default")?;
+    expect_count(&appearance_config, r#"addConfig("OEAppearanceM3ListItems", ConfigItem.configTypeBool, true)"#, 1, "verify M3 list default")?;
+    expect_count(&appearance_config, r#"addConfig("OEAppearanceMd3QrScanner", ConfigItem.configTypeBool, true)"#, 1, "verify M3 QR scanner default")?;
     let session_cell = read_file(&proj.join("src/main/java/org/telegram/ui/Cells/SessionCell.java"))?;
     expect_count(&session_cell, "iconId = R.drawable.grape_notification;", 1, "verify grape icon for this client session")?;
     expect_count(&session_cell, "iconId = R.drawable.exteraless_notification;", 0, "verify no exteraless session icon remains")?;
