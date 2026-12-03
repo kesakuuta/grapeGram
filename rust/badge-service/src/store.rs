@@ -292,12 +292,6 @@ impl Store {
     }
 }
 
-fn write_atomic(path: &Path, value: &Value) -> Result<(), ApiError> {
-    let mut bytes = pretty_bytes(value)?;
-    bytes.push(b'\n');
-    write_atomic_bytes(path, &bytes)
-}
-
 fn write_atomic_bytes(path: &Path, bytes: &[u8]) -> Result<(), ApiError> {
     let temporary = path.with_extension("tmp");
     let mut file = File::create(&temporary)?;
