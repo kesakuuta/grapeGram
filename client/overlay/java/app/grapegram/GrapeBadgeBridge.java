@@ -65,7 +65,7 @@ public final class GrapeBadgeBridge {
                 long id = Long.parseLong(previousId);
                 BadgeInfo existing = BadgesController.INSTANCE.getApiBadgeSource().getInfo(id);
                 if (existing != null && (isGrapeGramDocument(existing.getBadge().getDocumentId())
-                        || (existing.getBadge().getText() != null && existing.getBadge().getText().contains("поддержал разработку grapeGram")))) {
+                        || isGrapeGramBadgeText(existing.getBadge().getText()))) {
                     BadgesController.INSTANCE.getApiBadgeSource().put(id, null);
                 }
             } catch (RuntimeException ignored) {
@@ -125,6 +125,13 @@ public final class GrapeBadgeBridge {
         return "grapegram".equals(badge) || "founder".equals(badge) || "owner".equals(badge)
                 || "owners_badge".equals(badge) || "developer".equals(badge)
                 || "contributor".equals(badge) || "supporter".equals(badge);
+    }
+
+    private static boolean isGrapeGramBadgeText(String text) {
+        return text != null && (text.endsWith("— основатель grapeGram!")
+                || text.endsWith("помогает разрабатывать grapeGram!")
+                || text.endsWith("внёс вклад в grapeGram!")
+                || text.endsWith("поддержал разработку grapeGram!"));
     }
 
     private static boolean isGrapeGramDocument(long documentId) {
