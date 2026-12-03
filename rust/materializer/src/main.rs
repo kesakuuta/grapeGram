@@ -1447,7 +1447,29 @@ fn run() -> Result<(), String> {
         r#"addConfig("OEAppearanceMd3QrScanner", ConfigItem.configTypeBool, true)"#,
         "enable Material 3 QR scanner by default",
     )?;
+    appearance_config = patch_once(
+        &appearance_config,
+        "/** M3-шапка чата. Дефолт false, как в exteraGram. */",
+        "/** M3-шапка чата. По умолчанию включена в grapeGram. */",
+        "update Material 3 chat header default documentation",
+    )?;
+    appearance_config = patch_once(
+        &appearance_config,
+        "/** M3-нижняя панель вкладок. Дефолт false, как в exteraGram. */",
+        "/** M3-нижняя панель вкладок. По умолчанию включена в grapeGram. */",
+        "update Material 3 navigation default documentation",
+    )?;
     write_file(&appearance_config_path, &appearance_config)?;
+
+    let appearance_activity_path = proj.join("src/main/java/app/exteraless/settings/OpenExteraAppearanceActivity.java");
+    let mut appearance_activity = read_file(&appearance_activity_path)?;
+    appearance_activity = patch_once(
+        &appearance_activity,
+        "private boolean md3Expanded;",
+        "private boolean md3Expanded = true;",
+        "expand Material 3 settings group by default",
+    )?;
+    write_file(&appearance_activity_path, &appearance_activity)?;
 
     let google_maps_path = proj.join("src/main/java/org/telegram/messenger/GoogleMapsProvider.java");
     write_file(&google_maps_path, r#"package org.telegram.messenger;
@@ -1613,6 +1635,8 @@ public final class NekoLocationSource {
     expect_count(&appearance_config, r#"addConfig("OEAppearanceNewNavigationBarStyle", ConfigItem.configTypeBool, true)"#, 1, "verify M3 navigation default")?;
     expect_count(&appearance_config, r#"addConfig("OEAppearanceM3ListItems", ConfigItem.configTypeBool, true)"#, 1, "verify M3 list default")?;
     expect_count(&appearance_config, r#"addConfig("OEAppearanceMd3QrScanner", ConfigItem.configTypeBool, true)"#, 1, "verify M3 QR scanner default")?;
+    let appearance_activity = read_file(&proj.join("src/main/java/app/exteraless/settings/OpenExteraAppearanceActivity.java"))?;
+    expect_count(&appearance_activity, "private boolean md3Expanded = true;", 1, "verify expanded M3 settings group")?;
     let session_cell = read_file(&proj.join("src/main/java/org/telegram/ui/Cells/SessionCell.java"))?;
     expect_count(&session_cell, "iconId = R.drawable.grape_notification;", 1, "verify grape icon for this client session")?;
     expect_count(&session_cell, "iconId = R.drawable.exteraless_notification;", 0, "verify no exteraless session icon remains")?;
