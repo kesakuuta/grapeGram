@@ -1427,10 +1427,18 @@ fn run() -> Result<(), String> {
                 applyingTheme = themesDict.get("Monet Light");
             }"#,
         "use Monet Light for the default day theme",
-    )?;theme = preferences.getString("nighttheme", null);
-            if ("Default".equals(theme)) {
-                currentNightTheme = themesDict.get("Monet Dark");
+    )?;
+    theme = patch_once(
+        &theme,
+        r#"if ("Default".equals(theme)) {
+                applyingTheme = themesDict.get("Blue");
+                applyingTheme.currentAccentId = DEFALT_THEME_ACCENT_ID;
             }"#,
+        r#"if ("Default".equals(theme)) {
+                applyingTheme = themesDict.get("Monet Dark");
+            }"#,
+        "use Monet Dark for the default night theme",
+    )?;
         r#"if ("Default".equals(theme)) {
                 currentNightTheme = themesDict.get("Monet Dark");
             }"#,
