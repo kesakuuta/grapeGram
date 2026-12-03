@@ -35,6 +35,7 @@ struct Inner {
 pub struct Store {
     data_dir: PathBuf,
     inner: Mutex<Inner>,
+    mutation_lock: Mutex<()>,
 }
 
 fn now_seconds() -> f64 {
@@ -96,6 +97,7 @@ impl Store {
                 challenges: HashMap::new(),
                 sessions: HashMap::new(),
             }),
+            mutation_lock: Mutex::new(()),
         }
     }
 
@@ -187,6 +189,10 @@ impl Store {
         enabled: bool,
         reason: &str,
     ) -> Result<u64, ApiError> {
+        // Serialize read-modify-write cycles so concurrent admin requests cannot
+        // overwrite each other or publish duplicate data versions.
+        let _mutation = self.mutation_lock.lock()
+            .map_err(|_| internal("mutation lock is poisoned"))?;
         let owner = self.require_owner(token)?;
         if !id_is_valid(target) {
             return Err(bad_request("bad user id"));
@@ -237,9 +243,9 @@ impl Store {
         let signature = sign(&payload, &signing_key_from_env()?);
         let signatures = self.data_dir.join("signatures");
         fs::create_dir_all(&signatures)?;
-        let mut signature_file = File::create(signatures.join("badge_users.json.sig"))?;
-        signature_file.write_all(signature.as_bytes())?;
-        signature_file.write_all(b"\n")?;
+        let mut signature_bytes = signature.into_bytes();
+        signature_bytes.push(b'\n');
+        write_atomic_bytes(&signatures.join("badge_users.json.sig"), &signature_bytes)?;
 
         let action = if enabled { "grant" } else { "revoke" };
         self.audit(&json!({
@@ -272,11 +278,15 @@ impl Store {
 }
 
 fn write_atomic(path: &Path, value: &Value) -> Result<(), ApiError> {
-    let temporary = path.with_extension("json.tmp");
     let mut bytes = pretty_bytes(value)?;
     bytes.push(b'\n');
+    write_atomic_bytes(path, &bytes)
+}
+
+fn write_atomic_bytes(path: &Path, bytes: &[u8]) -> Result<(), ApiError> {
+    let temporary = path.with_extension("tmp");
     let mut file = File::create(&temporary)?;
-    file.write_all(&bytes)?;
+    file.write_all(bytes)?;
     file.sync_all()?;
     drop(file);
     fs::rename(temporary, path)?;
