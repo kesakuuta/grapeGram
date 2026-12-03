@@ -1439,11 +1439,6 @@ fn run() -> Result<(), String> {
             }"#,
         "use Monet Dark for the default night theme",
     )?;
-        r#"if ("Default".equals(theme)) {
-                currentNightTheme = themesDict.get("Monet Dark");
-            }"#,
-        "use Monet Dark for the default night theme",
-    )?;
     write_file(&theme_path, &theme)?;
 
     // Enable the existing Material 3 surfaces by default. Existing explicit
