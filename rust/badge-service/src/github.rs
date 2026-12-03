@@ -118,6 +118,11 @@ fn gh_api(endpoint: &str, method: &str, body: Option<&Value>) -> Result<Value, A
         command.stdin(Stdio::piped());
     }
 
+    let token = env::var("GRP_GITHUB_TOKEN")
+        .or_else(|_| env::var("GH_TOKEN"))
+        .map_err(|_| internal("GRP_GITHUB_TOKEN or GH_TOKEN is required"))?;
+    command.env("GH_TOKEN", token);
+
     let mut child = command.spawn()?;
     if let Some(value) = body {
         let bytes = serde_json::to_vec(value)?;
