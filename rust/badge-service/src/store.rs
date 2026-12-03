@@ -175,6 +175,11 @@ impl Store {
         Ok(token)
     }
 
+    pub fn discard_session(&self, token: &str) -> Result<(), ApiError> {
+        self.lock()?.sessions.remove(token);
+        Ok(())
+    }
+
     pub fn require_owner(&self, token: &str) -> Result<String, ApiError> {
         let owners = self.owners()?;
         let inner = self.lock()?;
