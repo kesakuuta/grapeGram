@@ -209,6 +209,9 @@ impl Store {
         if !ALLOWED_BADGES.contains(&badge) {
             return Err(bad_request("unknown badge"));
         }
+        if reason.len() > 240 {
+            return Err(bad_request("reason must be at most 240 characters"));
+        }
 
         let path = self.data_dir.join("badge_users.json");
         let mut doc: Value = serde_json::from_slice(&fs::read(&path)?)?;
@@ -247,13 +250,16 @@ impl Store {
         doc_object.insert("version".to_string(), json!(version));
         doc_object.insert("updated_at".to_string(), Value::String(now.clone()));
 
-        write_atomic(&path, &doc)?;
-        let payload = fs::read(&path)?;
+        // Prepare the signature before touching the current data file. A missing
+        // or invalid signing key must never leave new unsigned data on disk.
+        let mut payload = pretty_bytes(&doc)?;
+        payload.push(b'\n');
         let signature = sign(&payload, &signing_key_from_env()?);
-        let signatures = self.data_dir.join("signatures");
-        fs::create_dir_all(&signatures)?;
         let mut signature_bytes = signature.into_bytes();
         signature_bytes.push(b'\n');
+        let signatures = self.data_dir.join("signatures");
+        fs::create_dir_all(&signatures)?;
+        write_atomic_bytes(&path, &payload)?;
         write_atomic_bytes(&signatures.join("badge_users.json.sig"), &signature_bytes)?;
 
         let action = if enabled { "grant" } else { "revoke" };
