@@ -348,10 +348,18 @@ public final class GrapeBadges {
             while (it.hasNext()) {
                 String uid = it.next();
                 JSONObject rec = badges.optJSONObject(uid);
-                if (rec != null) {
-                    list.add(new Entry(uid, rec.optString("badge", "grapegram"),
-                            rec.optBoolean("enabled", false)));
+                if (uid == null || !uid.matches("[0-9]{5,20}") || rec == null
+                        || !rec.has("badge") || !(rec.opt("badge") instanceof String)
+                        || !rec.has("enabled") || !(rec.opt("enabled") instanceof Boolean)
+                        || !rec.has("record_version") || rec.optLong("record_version", 0) < 1) {
+                    return Result.fail("неверная запись кэша");
                 }
+                String badge = rec.optString("badge", "");
+                if (!("grapegram".equals(badge) || "founder".equals(badge)
+                        || "developer".equals(badge) || "contributor".equals(badge))) {
+                    return Result.fail("неизвестный тип бейджа в кэше");
+                }
+                list.add(new Entry(uid, badge, rec.optBoolean("enabled", false)));
             }
             return new Result(true, null, list, version);
         } catch (Exception t) {
@@ -364,6 +372,12 @@ public final class GrapeBadges {
         byte[] buffer = new byte[8192];
         int count;
         while ((count = in.read(buffer)) != -1) {
+            if (count == 0) {
+                continue;
+            }
+            if (out.size() > MAX_RESPONSE_BYTES - count) {
+                throw new IllegalStateException("badge cache is too large");
+            }
             out.write(buffer, 0, count);
         }
         return out.toByteArray();
