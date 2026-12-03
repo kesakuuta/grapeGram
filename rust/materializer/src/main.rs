@@ -1447,7 +1447,7 @@ fn run() -> Result<(), String> {
             }"#,
         r#"theme = preferences.getString("nighttheme", null);
             if ("Default".equals(theme)) {
-                applyingTheme = themesDict.get("Monet Dark");
+                currentNightTheme = themesDict.get("Monet Dark");
             }"#,
         "use Monet Dark for the default night theme",
     )?;
@@ -1667,7 +1667,7 @@ public final class NekoLocationSource {
     expect_count(&theme, r#"themesDict.put("Monet Light", currentDayTheme = defaultTheme = themeInfo);"#, 1, "verify Material You default light theme")?;
     expect_count(&theme, r#"themesDict.put("Monet Dark", currentNightTheme = themeInfo);"#, 1, "verify Material You default dark theme")?;
     expect_count(&theme, r#"applyingTheme = themesDict.get("Monet Light");"#, 1, "verify default day theme selects Monet Light")?;
-    expect_count(&theme, r#"applyingTheme = themesDict.get("Monet Dark");"#, 1, "verify default night theme selects Monet Dark")?;
+    expect_count(&theme, r#"currentNightTheme = themesDict.get("Monet Dark");"#, 1, "verify default night theme selects Monet Dark")?;
     let appearance_config = read_file(&proj.join("src/main/kotlin/app/exteraless/appearance/AppearanceConfig.kt"))?;
     expect_count(&appearance_config, r#"addConfig("OEAppearanceNewChatHeaderStyle", ConfigItem.configTypeBool, true)"#, 1, "verify M3 chat header default")?;
     expect_count(&appearance_config, r#"addConfig("OEAppearanceNewNavigationBarStyle", ConfigItem.configTypeBool, true)"#, 1, "verify M3 navigation default")?;
@@ -1758,7 +1758,7 @@ mod tests {
             }"#;
         let night_replacement = r#"theme = preferences.getString("nighttheme", null);
             if ("Default".equals(theme)) {
-                applyingTheme = themesDict.get("Monet Dark");
+                currentNightTheme = themesDict.get("Monet Dark");
             }"#;
 
         let mut source = format!("{day}\n{night}");
@@ -1767,7 +1767,7 @@ mod tests {
         assert!(source.contains(r#"String theme = preferences.getString("theme", null);"#));
         assert!(source.contains(r#"theme = preferences.getString("nighttheme", null);"#));
         assert!(source.contains(r#"applyingTheme = themesDict.get("Monet Light");"#));
-        assert!(source.contains(r#"applyingTheme = themesDict.get("Monet Dark");"#));
+        assert!(source.contains(r#"currentNightTheme = themesDict.get("Monet Dark");"#));
         assert!(!source.contains(r#"applyingTheme = themesDict.get("Blue");"#));
     }
 
