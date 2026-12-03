@@ -1733,6 +1733,45 @@ mod tests {
     }
 
     #[test]
+    fn monet_defaults_patch_distinct_day_and_night_blocks() {
+        let day = r#"String theme = preferences.getString("theme", null);
+            if ("NekoX".equals(theme)) {
+                theme = "Blue";
+                preferences.edit().putString("theme", theme).apply();
+            }
+            if ("Default".equals(theme)) {
+                applyingTheme = themesDict.get("Blue");
+                applyingTheme.currentAccentId = DEFALT_THEME_ACCENT_ID;
+            }"#;
+        let day_replacement = r#"String theme = preferences.getString("theme", null);
+            if ("NekoX".equals(theme)) {
+                theme = "Blue";
+                preferences.edit().putString("theme", theme).apply();
+            }
+            if ("Default".equals(theme)) {
+                applyingTheme = themesDict.get("Monet Light");
+            }"#;
+        let night = r#"theme = preferences.getString("nighttheme", null);
+            if ("Default".equals(theme)) {
+                applyingTheme = themesDict.get("Blue");
+                applyingTheme.currentAccentId = DEFALT_THEME_ACCENT_ID;
+            }"#;
+        let night_replacement = r#"theme = preferences.getString("nighttheme", null);
+            if ("Default".equals(theme)) {
+                applyingTheme = themesDict.get("Monet Dark");
+            }"#;
+
+        let mut source = format!("{day}\n{night}");
+        source = patch_once(&source, day, day_replacement, "day theme").unwrap();
+        source = patch_once(&source, night, night_replacement, "night theme").unwrap();
+        assert!(source.contains(r#"String theme = preferences.getString("theme", null);"#));
+        assert!(source.contains(r#"theme = preferences.getString("nighttheme", null);"#));
+        assert!(source.contains(r#"applyingTheme = themesDict.get("Monet Light");"#));
+        assert!(source.contains(r#"applyingTheme = themesDict.get("Monet Dark");"#));
+        assert!(!source.contains(r#"applyingTheme = themesDict.get("Blue");"#));
+    }
+
+    #[test]
     fn bouncycastle_dependency_is_substituted_and_added_once() {
         let input = "plugins {}\nconfigurations.configureEach {\n    exclude group: 'androidx.recyclerview', module: 'recyclerview'\n}\ndependencies {\n}\n";
         let output = patch_bouncycastle_dependencies(input).unwrap();
