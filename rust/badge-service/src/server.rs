@@ -106,11 +106,11 @@ impl Request {
 
 fn curl_config_value(value: &str) -> String {
     let escaped = value
-        .replace('\\\\', "\\\\\\\\")
-        .replace('"', "\\\\"")
-        .replace('\\n', "\\\\n")
-        .replace('\\r', "\\\\r");
-    format!("\\\"{escaped}\\\"")
+        .replace('\\', "\\\\")
+        .replace('"', "\\\"")
+        .replace('\n', "\\n")
+        .replace('\r', "\\r");
+    format!("\"{escaped}\"")
 }
 
 fn send_telegram_message(chat_id: Value, text: &str) -> Result<(), ApiError> {
@@ -122,7 +122,7 @@ fn send_telegram_message(chat_id: Value, text: &str) -> Result<(), ApiError> {
     let body = serde_json::to_string(&json!({"chat_id": chat_id, "text": text}))?;
     let url = format!("https://api.telegram.org/bot{token}/sendMessage");
     let config = format!(
-        "url = {}\\nheader = {}\\ndata-binary = {}\\n",
+        "url = {}\nheader = {}\ndata-binary = {}\n",
         curl_config_value(&url),
         curl_config_value("Content-Type: application/json"),
         curl_config_value(&body)
@@ -291,7 +291,7 @@ impl Server {
             .ok_or_else(|| bad_request("missing Telegram chat id"))?;
         let session = self.store.bind(&code, &telegram_id)?;
         let reply = format!(
-            "grapeGram admin session (valid 60 min):\\n{}\\nDo not share this token.",
+            "grapeGram admin session (valid 60 min):\n{}\nDo not share this token.",
             session
         );
         if let Err(error) = send_telegram_message(chat_id, &reply) {
