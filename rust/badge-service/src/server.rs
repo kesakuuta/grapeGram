@@ -9,7 +9,7 @@ use std::sync::Arc;
 use serde_json::{json, Value};
 
 use crate::canonical::json_line;
-use crate::error::{bad_request, forbidden, ApiError};
+use crate::error::{bad_request, forbidden, internal, ApiError};
 use crate::store::Store;
 
 const MAX_BODY: usize = 1_048_576;
