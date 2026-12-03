@@ -137,7 +137,7 @@ impl Store {
             return Err(forbidden("too many challenges; wait one minute"));
         }
         inner.challenge_requests.push(now);
-        let code = random_hex(4)?;
+        let code = random_hex(6)?;
         inner.challenges.insert(
             code.clone(),
             Challenge {
@@ -353,7 +353,7 @@ mod tests {
     fn challenge_is_single_use() {
         let (store, directory) = test_store("single-use");
         let code = store.new_challenge().unwrap();
-        assert_eq!(code.len(), 8);
+        assert_eq!(code.len(), 12);
         assert!(store.bind(&code, "7293365262").is_ok());
         let second = store.bind(&code, "7293365262");
         assert!(matches!(second, Err(ApiError::Forbidden(_))));
