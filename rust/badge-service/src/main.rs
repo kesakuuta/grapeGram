@@ -3,6 +3,7 @@ use std::net::TcpListener;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::thread;
+use std::time::Duration;
 
 use grape_badge_service::server::{self, Server};
 use grape_badge_service::store::Store;
@@ -24,6 +25,14 @@ fn main() -> std::io::Result<()> {
     for stream in listener.incoming() {
         match stream {
             Ok(mut stream) => {
+                if let Err(error) = stream.set_read_timeout(Some(Duration::from_secs(10))) {
+                    eprintln!("read timeout setup failed: {error}");
+                    continue;
+                }
+                if let Err(error) = stream.set_write_timeout(Some(Duration::from_secs(10))) {
+                    eprintln!("write timeout setup failed: {error}");
+                    continue;
+                }
                 let server = server.clone();
                 thread::spawn(move || {
                     let response = match server::Request::read(&mut stream) {
