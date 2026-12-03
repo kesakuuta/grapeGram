@@ -1419,9 +1419,9 @@ fn run() -> Result<(), String> {
     )?;
     theme = patch_once(
         &theme,
-        r#"if ("Default".equals(theme)) {
-                applyingTheme = themesDict.get("Blue");
-                applyingTheme.currentAccentId = DEFALT_THEME_ACCENT_ID;
+        r#"theme = preferences.getString("theme", null);
+            if ("Default".equals(theme)) {
+                applyingTheme = themesDict.get("Monet Light");
             }"#,
         r#"if ("Default".equals(theme)) {
                 applyingTheme = themesDict.get("Monet Light");
@@ -1430,9 +1430,9 @@ fn run() -> Result<(), String> {
     )?;
     theme = patch_once(
         &theme,
-        r#"if ("Default".equals(theme)) {
-                applyingTheme = themesDict.get("Blue");
-                applyingTheme.currentAccentId = DEFALT_THEME_ACCENT_ID;
+        r#"theme = preferences.getString("nighttheme", null);
+            if ("Default".equals(theme)) {
+                currentNightTheme = themesDict.get("Monet Dark");
             }"#,
         r#"if ("Default".equals(theme)) {
                 currentNightTheme = themesDict.get("Monet Dark");
