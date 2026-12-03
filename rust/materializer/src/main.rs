@@ -511,7 +511,7 @@ fn run() -> Result<(), String> {
 
     let row_anchor = "        items.add(UItem.asCustomShadow(topView, 200 - 12));\n";
     let row = format!(
-        "{}        // grapeGram: единственный дополнительный пункт, первым в списке\n        items.add(SettingCell.Factory.of(7001, 0xFF7C4DFF, 0xFF5E35B1, R.drawable.grape_icon_original, \"Настройки grapeGram\", \"настройки и возможности клиента\"));\n        items.add(UItem.asShadow(null));\n",
+        "{}        // grapeGram: единственный дополнительный пункт, первым в списке\n        items.add(SettingCell.Factory.of(7001, Theme.getColor(Theme.key_profile_verifiedBackground), Theme.getColor(Theme.key_profile_verifiedBackground), R.drawable.grape_icon_original, \"Настройки grapeGram\", \"настройки и возможности клиента\"));\n        items.add(UItem.asShadow(null));\n",
         row_anchor
     );
     let case_anchor = "            case -1: {\n                presentFragment(new OpenExteraSettingsActivity());\n                break;\n            }\n";
@@ -1583,6 +1583,8 @@ public final class NekoLocationSource {
     expect_count(app_tag, "android:roundIcon=\"@drawable/grape_icon_original\"", 1, "verify roundIcon")?;
     let settings = read_file(&settings_path)?;
     expect_count(&settings, "case 7001:", 1, "verify settings case")?;
+    expect_count(&settings, "Theme.getColor(Theme.key_profile_verifiedBackground)", 2, "verify dynamic Material You settings accent")?;
+    expect_count(&settings, "0xFF7C4DFF", 0, "verify no hard-coded purple settings accent")?;
     let theme_activity = read_file(&proj.join("src/main/java/org/telegram/ui/ThemeActivity.java"))?;
     expect_count(&theme_activity, "appIconSelectorRow = rowCount++", 1, "verify Telegram Chat Settings app icon row is enabled")?;
     expect_count(&theme_activity, "new AppIconEntryCell(mContext, ThemeActivity.this)", 1, "verify native app icon selector cell")?;
