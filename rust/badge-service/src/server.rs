@@ -129,7 +129,7 @@ impl Response {
 
     fn error(error: &ApiError) -> Self {
         let message = if error.status() >= 500 {
-            "internal server error"
+            "internal server error".to_string()
         } else {
             error.message()
         };
