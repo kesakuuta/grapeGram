@@ -92,6 +92,14 @@ impl Request {
     }
 }
 
+fn is_private_chat(message: &Value) -> bool {
+    message
+        .get("chat")
+        .and_then(|chat| chat.get("type"))
+        .and_then(Value::as_str)
+        == Some("private")
+}
+
 pub struct Response {
     status: u16,
     content_type: &'static str,
@@ -190,6 +198,11 @@ impl Server {
         }
         let body = request.body_json()?;
         let message = body.get("message").cloned().unwrap_or_else(|| json!({}));
+        // A bind token is an administrator credential. Never issue it for
+        // group/channel updates, where Telegram would expose it to every member.
+        if !is_private_chat(&message) {
+            return Ok(Response::json(200, &json!({"ok": true})));
+        }
         let text = message
             .get("text")
             .and_then(Value::as_str)
@@ -260,4 +273,25 @@ pub fn write_response(stream: &mut TcpStream, response: Response) -> std::io::Re
     stream.write_all(head.as_bytes())?;
     stream.write_all(&response.body)?;
     stream.flush()
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn bind_webhook_accepts_only_private_chats() {
+        assert!(is_private_chat(&json!({
+            "chat": {"type": "private"}
+        })));
+        assert!(!is_private_chat(&json!({
+            "chat": {"type": "group"}
+        })));
+        assert!(!is_private_chat(&json!({
+            "chat": {"type": "supergroup"}
+        })));
+        assert!(!is_private_chat(&json!({
+            "from": {"id": 7293365262}
+        })));
+    }
 }
