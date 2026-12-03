@@ -302,7 +302,7 @@ mod tests {
             "chat": {"type": "supergroup"}
         })));
         assert!(!is_private_chat(&json!({
-            "from": {"id": 7293365262}
+            "from": {"id": 7293365262u64}
         })));
     }
 }
