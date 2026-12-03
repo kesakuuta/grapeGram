@@ -19,8 +19,8 @@ fn main() -> std::io::Result<()> {
     let server = Server {
         store: Arc::new(Store::new(data_dir)),
     };
-    let listener = TcpListener::bind(("0.0.0.0", port))?;
-    println!("grapeGram badge service on :{port}");
+    let listener = TcpListener::bind(("127.0.0.1", port))?;
+    println!("grapeGram badge service on 127.0.0.1:{port}");
 
     for stream in listener.incoming() {
         match stream {
