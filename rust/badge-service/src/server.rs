@@ -354,6 +354,14 @@ mod tests {
     use super::*;
 
     #[test]
+    fn curl_config_escapes_tokens_and_json_values() {
+        assert_eq!(
+            curl_config_value("a\"b\\c\n"),
+            "\"a\\\"b\\\\c\\n\""
+        );
+    }
+
+    #[test]
     fn bind_webhook_accepts_only_private_chats() {
         assert!(is_private_chat(&json!({
             "chat": {"type": "private"}
