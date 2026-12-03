@@ -9,7 +9,6 @@ import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.widget.Toast;
 
 import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.BuildConfig;
@@ -94,7 +93,7 @@ public class GrapeSettingsActivity extends BaseFragment {
 
         TextView heroSubtitle = new TextView(context);
         heroSubtitle.setText("свой клиент Telegram");
-        heroSubtitle.setTextColor(getThemedColor(Theme.key_windowBackgroundWhiteGrayText));
+        heroSubtitle.setTextColor(getThemedColor(Theme.key_windowBackgroundWhiteGrayText2));
         heroSubtitle.setTextSize(14);
         titleBlock.addView(heroSubtitle, LayoutHelper.createLinear(
                 LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, 0, 3, 0, 0));
@@ -207,9 +206,4 @@ public class GrapeSettingsActivity extends BaseFragment {
         }
     }
 
-    private void toast(String text) {
-        if (getParentActivity() != null) {
-            Toast.makeText(getParentActivity(), text, Toast.LENGTH_SHORT).show();
-        }
-    }
 }
