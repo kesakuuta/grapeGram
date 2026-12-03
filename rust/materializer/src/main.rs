@@ -1417,6 +1417,28 @@ fn run() -> Result<(), String> {
         r#"themesDict.put("Monet Dark", currentNightTheme = themeInfo);"#,
         "Material You default dark theme",
     )?;
+    theme = patch_once(
+        &theme,
+        r#"if ("Default".equals(theme)) {
+                applyingTheme = themesDict.get("Blue");
+                applyingTheme.currentAccentId = DEFALT_THEME_ACCENT_ID;
+            }"#,
+        r#"if ("Default".equals(theme)) {
+                applyingTheme = themesDict.get("Monet Light");
+            }"#,
+        "use Monet Light for the default day theme",
+    )?;
+    theme = patch_once(
+        &theme,
+        r#"if ("Default".equals(theme)) {
+                applyingTheme = themesDict.get("Blue");
+                applyingTheme.currentAccentId = DEFALT_THEME_ACCENT_ID;
+            }"#,
+        r#"if ("Default".equals(theme)) {
+                currentNightTheme = themesDict.get("Monet Dark");
+            }"#,
+        "use Monet Dark for the default night theme",
+    )?;
     write_file(&theme_path, &theme)?;
 
     // Enable the existing Material 3 surfaces by default. Existing explicit
@@ -1632,6 +1654,8 @@ public final class NekoLocationSource {
     let theme = read_file(&proj.join("src/main/java/org/telegram/ui/ActionBar/Theme.java"))?;
     expect_count(&theme, r#"themesDict.put("Monet Light", currentDayTheme = defaultTheme = themeInfo);"#, 1, "verify Material You default light theme")?;
     expect_count(&theme, r#"themesDict.put("Monet Dark", currentNightTheme = themeInfo);"#, 1, "verify Material You default dark theme")?;
+    expect_count(&theme, r#"applyingTheme = themesDict.get("Monet Light");"#, 1, "verify default day theme selects Monet Light")?;
+    expect_count(&theme, r#"currentNightTheme = themesDict.get("Monet Dark");"#, 1, "verify default night theme selects Monet Dark")?;
     let appearance_config = read_file(&proj.join("src/main/kotlin/app/exteraless/appearance/AppearanceConfig.kt"))?;
     expect_count(&appearance_config, r#"addConfig("OEAppearanceNewChatHeaderStyle", ConfigItem.configTypeBool, true)"#, 1, "verify M3 chat header default")?;
     expect_count(&appearance_config, r#"addConfig("OEAppearanceNewNavigationBarStyle", ConfigItem.configTypeBool, true)"#, 1, "verify M3 navigation default")?;
