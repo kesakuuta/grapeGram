@@ -337,6 +337,19 @@ mod tests {
     }
 
     #[test]
+    fn challenge_endpoint_has_a_global_rate_limit() {
+        let (store, directory) = test_store("challenge-rate-limit");
+        for _ in 0..100 {
+            assert!(store.new_challenge().is_ok());
+        }
+        assert!(matches!(
+            store.new_challenge(),
+            Err(ApiError::Forbidden(_))
+        ));
+        cleanup(&directory);
+    }
+
+    #[test]
     fn challenge_is_single_use() {
         let (store, directory) = test_store("single-use");
         let code = store.new_challenge().unwrap();
