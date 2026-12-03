@@ -209,7 +209,7 @@ impl Store {
         if !ALLOWED_BADGES.contains(&badge) {
             return Err(bad_request("unknown badge"));
         }
-        if reason.len() > 240 {
+        if reason.chars().count() > 240 {
             return Err(bad_request("reason must be at most 240 characters"));
         }
 
@@ -424,6 +424,10 @@ mod tests {
         assert!(matches!(
             store.mutate("other", "1234567", "grapegram", true, ""),
             Err(ApiError::Forbidden(_))
+        ));
+        assert!(matches!(
+            store.mutate("session", "1234567", "grapegram", true, &"x".repeat(241)),
+            Err(ApiError::BadRequest(_))
         ));
         cleanup(&directory);
     }
