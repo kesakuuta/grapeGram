@@ -1,7 +1,7 @@
 {
   "base_repo": "exteraless/exteraless",
-  "base_commit": "996db78c7bba8c6fc4e33d85ede9db21141aa12a",
-  "base_ref": "v13.3.1",
+  "base_commit": "b6659fcb8ca165b7bd1d90f51cdd54429948ab5d",
+  "base_ref": "13.4.3",
   "data_base": "https://raw.githubusercontent.com/kesakuuta/grapeGram/main/data/",
   "badge_service": ""
 }

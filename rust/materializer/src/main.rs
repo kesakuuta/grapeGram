@@ -1080,12 +1080,9 @@ fn run() -> Result<(), String> {
         .join("\n");
     build.push('\n');
 
-    build = patch_once(
-        &build,
-        "                arguments '-DANDROID_STL=c++_static', '-DANDROID_PLATFORM=android-27', '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON'",
-        "                arguments '-DANDROID_STL=c++_static', '-DANDROID_PLATFORM=android-27', '-DANDROID_SUPPORT_FLEXIBLE_PAGE_SIZES=ON', '-DCMAKE_SUPPRESS_DEVELOPER_WARNINGS=ON', '-DCMAKE_WARN_DEPRECATED=OFF', '-DCMAKE_C_FLAGS=-w', '-DCMAKE_CXX_FLAGS=-w'",
-        "suppress inherited CMake and native compiler warnings",
-    )?;
+    // Keep upstream compiler and CMake warnings visible. Fix concrete warnings at their source;
+    // blanket suppression hides regressions and makes upstream updates harder to audit.
+
     build = patch_once(
         &build,
         "            String gramName = 'exteraless'",
