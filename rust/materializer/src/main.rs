@@ -552,15 +552,9 @@ fn run() -> Result<(), String> {
     // ExteraLess 13.3.1 already registers the app-icon selector in THEME_TYPE_BASIC.
     // Do not touch the -1 row reset above; verify the active row below instead.
 
-    let other_path = proj.join("src/main/java/app/exteraless/settings/OpenExteraOtherActivity.java");
-    let mut other = read_file(&other_path)?;
-    other = patch_once(
-        &other,
-        "        nagramHeaderRow = addRow(\"nagramHeader\");\n        nagramSettingsRow = -1;\n        ayuMomentsRow = addRow(\"ayuMoments\");\n        nagramDividerRow = addRow();\n",
-        "        nagramHeaderRow = -1;\n        nagramSettingsRow = -1;\n        ayuMomentsRow = -1;\n        nagramDividerRow = -1;\n",
-        "remove duplicate ayumoments entry",
-    )?;
-    write_file(&other_path, &other)?;
+    // The pinned exteraless revision no longer contains the legacy Nagram/AyuMoments
+    // rows in OpenExteraOtherActivity. Do not patch this screen: it would be a stale
+    // compatibility edit and correctly fail the exact-anchor guard.
 
     let location_path = proj.join("src/main/java/org/telegram/ui/LocationActivity.java");
     let mut location = read_file(&location_path)?;
