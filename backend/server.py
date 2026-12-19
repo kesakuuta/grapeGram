@@ -307,6 +307,14 @@ class Handler(BaseHTTPRequestHandler):
         ip = self.client_address[0]
         now = time.time()
         with self._challenge_lock:
+            # Expire idle clients and cap memory use if requests arrive from
+            # many distinct addresses.
+            stale = [key for key, values in self._challenge_requests.items()
+                     if not any(now - stamp < 60 for stamp in values)]
+            for key in stale:
+                self._challenge_requests.pop(key, None)
+            if ip not in self._challenge_requests and len(self._challenge_requests) >= 4096:
+                return False
             recent = [t for t in self._challenge_requests.get(ip, [])
                       if now - t < 60]
             if len(recent) >= 10:
@@ -358,8 +366,12 @@ class Handler(BaseHTTPRequestHandler):
                         self.headers.get("X-Telegram-Bot-Api-Secret-Token", ""), secret):
                     return self._json(403, {"error": "bad secret"})
                 message = body.get("message") or {}
+                chat = message.get("chat") or {}
                 command = (message.get("text") or "").strip()
-                if not command.startswith("/bind ") or not message.get("chat", {}).get("id"):
+                # Never deliver an owner session token into a group or channel.
+                if chat.get("type") != "private":
+                    return self._json(200, {"ok": True})
+                if not command.startswith("/bind ") or not chat.get("id"):
                     return self._json(200, {"ok": True})
                 code = command.split(None, 1)[1].strip().upper()
                 token = STORE.bind(code, (message.get("from") or {}).get("id"))
@@ -383,8 +395,10 @@ class Handler(BaseHTTPRequestHandler):
         except (ValueError, KeyError, TypeError) as e:
             return self._json(400, {"error": str(e)})
         except Exception as e:
-            # Do not leak credentials, paths or stack traces to remote callers.
-            return self._json(503, {"error": "operation failed", "detail": str(e)[:160]})
+            # Keep internals out of the response; only the exception class is
+            # safe to log, never request bodies, tokens, paths or upstream text.
+            print("badge API operation failed: " + type(e).__name__, flush=True)
+            return self._json(503, {"error": "operation failed"})
 
     def log_message(self, fmt, *args):
         pass

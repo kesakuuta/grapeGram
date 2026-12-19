@@ -2,6 +2,7 @@ use std::collections::HashMap;
 use std::fs::{self, File, OpenOptions};
 use std::io::{Read as _, Write as _};
 use std::path::{Path, PathBuf};
+use std::os::unix::fs::OpenOptionsExt;
 use std::sync::Mutex;
 use std::time::{SystemTime, UNIX_EPOCH};
 
@@ -30,11 +31,13 @@ struct Session {
 struct Inner {
     challenges: HashMap<String, Challenge>,
     sessions: HashMap<String, Session>,
+    challenge_requests: Vec<f64>,
 }
 
 pub struct Store {
     data_dir: PathBuf,
     inner: Mutex<Inner>,
+    mutation_lock: Mutex<()>,
 }
 
 fn now_seconds() -> f64 {
@@ -95,7 +98,9 @@ impl Store {
             inner: Mutex::new(Inner {
                 challenges: HashMap::new(),
                 sessions: HashMap::new(),
+                challenge_requests: Vec::new(),
             }),
+            mutation_lock: Mutex::new(()),
         }
     }
 
@@ -123,10 +128,17 @@ impl Store {
     }
 
     pub fn new_challenge(&self) -> Result<String, ApiError> {
-        let code = random_hex(4)?;
         let mut inner = self.lock()?;
         let now = now_seconds();
         inner.challenges.retain(|_, value| value.expires > now);
+        inner.challenge_requests.retain(|stamp| now - *stamp < 60.0);
+        // The standalone service has no trusted per-client IP layer. A global
+        // cap still prevents unauthenticated challenge-map exhaustion.
+        if inner.challenge_requests.len() >= 100 {
+            return Err(forbidden("too many challenges; wait one minute"));
+        }
+        inner.challenge_requests.push(now);
+        let code = random_hex(6)?;
         inner.challenges.insert(
             code.clone(),
             Challenge {
@@ -163,6 +175,11 @@ impl Store {
         Ok(token)
     }
 
+    pub fn discard_session(&self, token: &str) -> Result<(), ApiError> {
+        self.lock()?.sessions.remove(token);
+        Ok(())
+    }
+
     pub fn require_owner(&self, token: &str) -> Result<String, ApiError> {
         let owners = self.owners()?;
         let inner = self.lock()?;
@@ -187,12 +204,19 @@ impl Store {
         enabled: bool,
         reason: &str,
     ) -> Result<u64, ApiError> {
+        // Serialize read-modify-write cycles so concurrent admin requests cannot
+        // overwrite each other or publish duplicate data versions.
+        let _mutation = self.mutation_lock.lock()
+            .map_err(|_| internal("mutation lock is poisoned"))?;
         let owner = self.require_owner(token)?;
         if !id_is_valid(target) {
             return Err(bad_request("bad user id"));
         }
         if !ALLOWED_BADGES.contains(&badge) {
             return Err(bad_request("unknown badge"));
+        }
+        if reason.chars().count() > 240 {
+            return Err(bad_request("reason must be at most 240 characters"));
         }
 
         let path = self.data_dir.join("badge_users.json");
@@ -232,14 +256,17 @@ impl Store {
         doc_object.insert("version".to_string(), json!(version));
         doc_object.insert("updated_at".to_string(), Value::String(now.clone()));
 
-        write_atomic(&path, &doc)?;
-        let payload = fs::read(&path)?;
+        // Prepare the signature before touching the current data file. A missing
+        // or invalid signing key must never leave new unsigned data on disk.
+        let mut payload = pretty_bytes(&doc)?;
+        payload.push(b'\n');
         let signature = sign(&payload, &signing_key_from_env()?);
+        let mut signature_bytes = signature.into_bytes();
+        signature_bytes.push(b'\n');
         let signatures = self.data_dir.join("signatures");
         fs::create_dir_all(&signatures)?;
-        let mut signature_file = File::create(signatures.join("badge_users.json.sig"))?;
-        signature_file.write_all(signature.as_bytes())?;
-        signature_file.write_all(b"\n")?;
+        write_atomic_bytes(&path, &payload)?;
+        write_atomic_bytes(&signatures.join("badge_users.json.sig"), &signature_bytes)?;
 
         let action = if enabled { "grant" } else { "revoke" };
         self.audit(&json!({
@@ -254,7 +281,7 @@ impl Store {
         crate::github::publish_if_configured(
             &self.data_dir,
             &["badge_users.json", "signatures/badge_users.json.sig"],
-        );
+        )?;
         Ok(version)
     }
 
@@ -264,6 +291,7 @@ impl Store {
         let mut file = OpenOptions::new()
             .create(true)
             .append(true)
+            .mode(0o600)
             .open(path)?;
         file.write_all(&line)?;
         file.write_all(b"\n")?;
@@ -271,12 +299,10 @@ impl Store {
     }
 }
 
-fn write_atomic(path: &Path, value: &Value) -> Result<(), ApiError> {
-    let temporary = path.with_extension("json.tmp");
-    let mut bytes = pretty_bytes(value)?;
-    bytes.push(b'\n');
+fn write_atomic_bytes(path: &Path, bytes: &[u8]) -> Result<(), ApiError> {
+    let temporary = path.with_extension("tmp");
     let mut file = File::create(&temporary)?;
-    file.write_all(&bytes)?;
+    file.write_all(bytes)?;
     file.sync_all()?;
     drop(file);
     fs::rename(temporary, path)?;
@@ -318,10 +344,23 @@ mod tests {
     }
 
     #[test]
+    fn challenge_endpoint_has_a_global_rate_limit() {
+        let (store, directory) = test_store("challenge-rate-limit");
+        for _ in 0..100 {
+            assert!(store.new_challenge().is_ok());
+        }
+        assert!(matches!(
+            store.new_challenge(),
+            Err(ApiError::Forbidden(_))
+        ));
+        cleanup(&directory);
+    }
+
+    #[test]
     fn challenge_is_single_use() {
         let (store, directory) = test_store("single-use");
         let code = store.new_challenge().unwrap();
-        assert_eq!(code.len(), 8);
+        assert_eq!(code.len(), 12);
         assert!(store.bind(&code, "7293365262").is_ok());
         let second = store.bind(&code, "7293365262");
         assert!(matches!(second, Err(ApiError::Forbidden(_))));
@@ -392,6 +431,10 @@ mod tests {
         assert!(matches!(
             store.mutate("other", "1234567", "grapegram", true, ""),
             Err(ApiError::Forbidden(_))
+        ));
+        assert!(matches!(
+            store.mutate("session", "1234567", "grapegram", true, &"x".repeat(241)),
+            Err(ApiError::BadRequest(_))
         ));
         cleanup(&directory);
     }

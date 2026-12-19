@@ -314,6 +314,16 @@ class BadgeBridgeRegressionTests(unittest.TestCase):
         self.assertIn('getApiBadgeSource().put(id, null)', source)
         self.assertIn('prefs.edit().putStringSet(KEY_SYNCED_IDS, nextIds).apply()', source)
 
+    def test_sync_cleanup_recognizes_every_grapegram_badge_type(self):
+        path = os.path.join(ROOT, "client", "overlay", "java", "app",
+                            "grapegram", "GrapeBadgeBridge.java")
+        with open(path, encoding="utf-8") as source_file:
+            source = source_file.read()
+        for marker in ("основатель grapeGram!", "помогает разрабатывать grapeGram!",
+                       "внёс вклад в grapeGram!", "поддержал разработку grapeGram!"):
+            self.assertIn(marker, source)
+        self.assertIn("isGrapeGramBadgeText(existing.getBadge().getText())", source)
+
     def test_sync_does_not_apply_disabled_or_unknown_badges(self):
         path = os.path.join(ROOT, "client", "overlay", "java", "app",
                             "grapegram", "GrapeBadgeBridge.java")

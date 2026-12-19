@@ -8,7 +8,7 @@ exteraGram добавляет `com/exteragram/messenger/plugins`, exteraless —
 `app/exteraless` (разрешения, AI, плеер, оформление) и Ayu-базу
 (`com/radolyn/ayugram`).
 
-**База зафиксирована: `exteraless/exteraless` @ `31a35e46`** (`client/config.json`).
+**База зафиксирована:** `client/config.json` — `exteraless/exteraless` @ `996db78c7bba8c6fc4e33d85ede9db21141aa12a` (`v13.3.1`). Все сборочные workflow должны читать pin из этого файла, а не хранить отдельные SHA.
 CI скачивает её и накладывает оверлей `client/overlay`. Причины:
 1. Самая свежая по объёму кода (29 389 файлов против 15 517 / 16 678).
 2. Уже содержит слой разрешений и аудита — фундамент безопасности.
@@ -22,15 +22,8 @@ Cherrygram переносим модулем `uz/unnarsx/cherrygram` + прав�
 ## Модули grapeGram
 
 ```
-app/                     # Gradle-модуль клиента (обёртка над TMessagesProj)
-  src/main/java/app/grapegram/
-    core/                # GrapeConfig, GrapeSettingsRegistry
-    ui/                  # GrapeSettingsActivity (единый хаб)
-    icons/               # IconManager (activity-alias)
-    badges/              # BadgeStore, BadgeSync, BadgeVerifier
-    plugins/             # PluginPermissionManager, PluginAudit, PluginScanner
-    ai/                  # GrapeAiClient (поверх exteraless ai/)
-native/                  # Rust (см. docs/RUST.md)
+client/overlay/java/app/grapegram/ # Реальные Java-классы оверлея
+rust/                    # Materializer, badge-tools, badge-service, JNI
 data/                    # подписанные JSON бейджей
 backend/                 # сервер выдачи бейджей
 ```
@@ -44,8 +37,7 @@ exteraless) добавляется **один** заголовок в позиц
 Настройки grapeGram  ->  GrapeSettingsActivity
 ```
 
-Внутри — разделы: Cherrygram, exteraGram, exteraless, AyuMoments, Плагины,
-Разрешения, Иконки, Темы, Анимации, Производительность, AI, Бейдж.
+Внутри — разделы внешнего вида, поведения, AI, плагинов, облака, credits и ссылок. Выбор иконки находится в настройках чатов, а не в appearance hub.
 Оригинальные строки Telegram не двигаются и не удаляются — вставляется
 только один `HeaderCell` сверху.
 
