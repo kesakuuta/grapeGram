@@ -15,9 +15,13 @@ CI скачивает её и накладывает оверлей `client/over
 3. Уже содержит AI-службу и M3-плеер.
 4. Совместима с plugin SDK exteraGram (тот же `TMessagesProj`).
 
-Cherrygram переносим модулем `uz/unnarsx/cherrygram` + правки в
-`org/telegram/ui` (MainTabs, AppIconsSelectorCell). exteraGram — модулем
-`com/exteragram/messenger/plugins`.
+Статус интеграции upstream-модулей фиксируется в `client/upstreams.json`.
+В текущей базе exteraless уже присутствует ограниченный слой
+`com/exteragram/messenger/plugins`; это не эквивалент полного plugin SDK
+exteraGram. Модуль Cherrygram `uz/unnarsx/cherrygram` и его ресурсы
+`res-cherrygram` пока не перенесены в сборку. Их нельзя просто скопировать:
+нужно отдельно свести зависимости, source sets, ресурсы и точки инициализации,
+иначе можно получить компилирующийся, но неработающий набор экранов.
 
 ## Модули grapeGram
 
