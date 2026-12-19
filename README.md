@@ -42,7 +42,7 @@
 
 Состав upstream-базы задаётся в `client/config.json`. Сейчас там закреплён
 `exteraless/exteraless` на commit
-`996db78c7bba8c6fc4e33d85ede9db21141aa12a` (ref `v13.3.1`).
+`0a2820e71d0b59993eac9d018912518b751636f1` (branch `main`, checked 2026-12-19).
 Не обновляйте этот pin автоматически: сначала проверьте совместимость
 оверлея и успешность сборки.
 
