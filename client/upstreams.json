@@ -1,0 +1,28 @@
+{
+  "checked_at": "2026-12-19",
+  "sources": {
+    "exteraless": {
+      "repository": "exteraless/exteraless",
+      "commit": "0a2820e71d0b59993eac9d018912518b751636f1",
+      "release": "13.3.1",
+      "role": "build_base",
+      "integrated": true
+    },
+    "Cherrygram": {
+      "repository": "arsLan4k1390/Cherrygram",
+      "commit": "1e1d11303c954ef614f47fcc3fc78d92d5e438d8",
+      "release": "11.7.0",
+      "role": "feature_source",
+      "integrated": false,
+      "note": "The standalone uz.unnarsx.cherrygram module and res-cherrygram resources still need a compatibility port; do not copy wholesale into the exteraless base."
+    },
+    "exteraGram": {
+      "repository": "exteraSquad/exteraGram",
+      "commit": "b4d852f48f2734a0bee1a74a0939be621612262a",
+      "release": "13.2.2",
+      "role": "feature_source",
+      "integrated": "partial",
+      "note": "The exteraless base already contains a subset of com.exteragram.messenger.plugins. Compare missing APIs and hook wiring before importing further files."
+    }
+  }
+}
