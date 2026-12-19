@@ -42,7 +42,7 @@
 
 Состав upstream-базы задаётся в `client/config.json`. Сейчас там закреплён
 `exteraless/exteraless` на commit
-`996db78c7bba8c6fc4e33d85ede9db21141aa12a` (ref `v13.3.1`).
+`0a2820e71d0b59993eac9d018912518b751636f1` (branch `main`, checked 2026-12-19). Ревизии Cherrygram и exteraGram и статус переноса модулей — в `client/upstreams.json`.
 Не обновляйте этот pin автоматически: сначала проверьте совместимость
 оверлея и успешность сборки.
 
@@ -51,7 +51,8 @@
 | Путь | Назначение |
 |---|---|
 | `.github/workflows/` | GitHub Actions: Android build и проверки данных |
-| `client/config.json` | upstream-репозиторий, commit pin и настройки materializer |
+| `client/config.json` | commit pin основной upstream-базы и настройки materializer |
+| `client/upstreams.json` | зафиксированные ревизии всех трёх upstream-проектов и статус интеграции |
 | `client/overlay/` | патчи и файлы grapeGram, накладываемые на upstream |
 | `rust/materializer/` | Rust materializer клиентского исходного дерева |
 | `rust/badge-tools/` | Rust-инструменты для данных бейджей |

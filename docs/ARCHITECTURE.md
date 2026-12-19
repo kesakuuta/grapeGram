@@ -8,16 +8,20 @@ exteraGram добавляет `com/exteragram/messenger/plugins`, exteraless —
 `app/exteraless` (разрешения, AI, плеер, оформление) и Ayu-базу
 (`com/radolyn/ayugram`).
 
-**База зафиксирована: `exteraless/exteraless` @ `31a35e46`** (`client/config.json`).
+**База зафиксирована: `exteraless/exteraless` @ `0a2820e71d0b59993eac9d018912518b751636f1`** (`client/config.json`).
 CI скачивает её и накладывает оверлей `client/overlay`. Причины:
 1. Самая свежая по объёму кода (29 389 файлов против 15 517 / 16 678).
 2. Уже содержит слой разрешений и аудита — фундамент безопасности.
 3. Уже содержит AI-службу и M3-плеер.
 4. Совместима с plugin SDK exteraGram (тот же `TMessagesProj`).
 
-Cherrygram переносим модулем `uz/unnarsx/cherrygram` + правки в
-`org/telegram/ui` (MainTabs, AppIconsSelectorCell). exteraGram — модулем
-`com/exteragram/messenger/plugins`.
+Статус интеграции upstream-модулей фиксируется в `client/upstreams.json`.
+В текущей базе exteraless уже присутствует ограниченный слой
+`com/exteragram/messenger/plugins`; это не эквивалент полного plugin SDK
+exteraGram. Модуль Cherrygram `uz/unnarsx/cherrygram` и его ресурсы
+`res-cherrygram` пока не перенесены в сборку. Их нельзя просто скопировать:
+нужно отдельно свести зависимости, source sets, ресурсы и точки инициализации,
+иначе можно получить компилирующийся, но неработающий набор экранов.
 
 ## Модули grapeGram
 
